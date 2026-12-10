@@ -140,9 +140,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-charcoal">
-              Convocados (<span id="selectedCountLabel">0</span> / <span id="totalPlayersMatchLabel">0</span>)
+              Convocados (<span id="selectedCountLabel">0</span> / <span id="totalPlayersMatchLabel">0</span>)<span id="reserveCountLabel" class="hidden text-steel"></span>
             </h2>
-            <p class="text-xs text-stone mt-0.5">Tocá cada jugador para sumarlo o quitarlo. El número indica su orden en la lista.</p>
+            <p class="text-xs text-stone mt-0.5">Tocá una vez para convocar, otra para dejarlo de reserva, otra para quitarlo. El número indica su orden en la lista; las reservas no juegan de titulares.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="selectAllBtn" type="button" class="px-3 py-1.5 rounded-lg border border-sand bg-ivory hover:border-charcoal text-xs font-bold text-charcoal transition">
@@ -534,6 +534,7 @@
     let players = [];
     let selectedFormat = 7; // 7 vs 7 por defecto
     let selectedOrder = []; // Array de IDs en orden de convocatoria
+    let reserveOrder = []; // IDs marcados a mano como reserva (nunca titulares)
     let lastMatchResult = null;
     let toastTimer = null;
 
@@ -699,6 +700,7 @@
       // Mantener solo los IDs seleccionados que siguen existiendo
       const validIds = new Set(players.map(p => p.id));
       selectedOrder = selectedOrder.filter(id => validIds.has(id));
+      reserveOrder = reserveOrder.filter(id => validIds.has(id));
 
       renderAll();
     }
@@ -1387,6 +1389,7 @@
         }
         players = players.filter(p => p.id !== pendingDeleteId);
         selectedOrder = selectedOrder.filter(id => id !== pendingDeleteId);
+        reserveOrder = reserveOrder.filter(id => id !== pendingDeleteId);
         pendingDeleteId = null;
         document.getElementById('deletePlayerModal').classList.add('hidden');
         renderAll();
@@ -1449,7 +1452,11 @@
       }
 
       const activePool = orderedSelected.slice(0, playingCount);
-      const reserves = orderedSelected.slice(playingCount);
+      const manualReserves = reserveOrder
+        .map(id => players.find(pl => pl.id === id))
+        .filter(Boolean)
+        .map(p => ({ ...p, manualReserve: true }));
+      const reserves = [...manualReserves, ...orderedSelected.slice(playingCount)];
 
       const teams = Array.from({ length: teamCount }, (_, i) => ({
         index: i,
@@ -1962,6 +1969,9 @@
 
       document.getElementById('selectedCountLabel').textContent = String(selectedOrder.length);
       document.getElementById('totalPlayersMatchLabel').textContent = String(players.length);
+      const reserveLabel = document.getElementById('reserveCountLabel');
+      reserveLabel.textContent = ` · ${reserveOrder.length} reserva${reserveOrder.length === 1 ? '' : 's'}`;
+      reserveLabel.classList.toggle('hidden', reserveOrder.length === 0);
 
       const { teamCount, reservesCount, matchSize } = computeMatchSplit(selectedOrder.length, selectedFormat);
       const ind = document.getElementById('teamsIndicator');
@@ -1969,7 +1979,8 @@
       const buildBtn = document.getElementById('buildTeamsBtn');
 
       if (teamCount >= 2) {
-        const resTxt = reservesCount > 0 ? ` + ${reservesCount} reserva${reservesCount > 1 ? 's' : ''}` : '';
+        const totalReserves = reservesCount + reserveOrder.length;
+        const resTxt = totalReserves > 0 ? ` + ${totalReserves} reserva${totalReserves > 1 ? 's' : ''}` : '';
         ind.textContent = `${teamCount} equipos de ${selectedFormat}${resTxt}`;
         hint.textContent = `Listo para armar ${teamCount} equipos equilibrados (${teamCount * selectedFormat} titulares, múltiplo de ${matchSize}${resTxt}).`;
         buildBtn.disabled = false;
@@ -1988,17 +1999,21 @@
       for (const p of filtered) {
         const orderIdx = selectedOrder.indexOf(p.id);
         const isSelected = orderIdx !== -1;
+        const isReserve = !isSelected && reserveOrder.includes(p.id);
 
         const card = document.createElement('button');
         card.type = 'button';
         card.className = isSelected
           ? 'text-left p-3 rounded-xl border-2 border-crimson bg-crimson/5 transition flex items-center justify-between gap-2'
-          : 'text-left p-3 rounded-xl border border-sand bg-white hover:border-charcoal transition flex items-center justify-between gap-2';
+          : isReserve
+            ? 'text-left p-3 rounded-xl border-2 border-dashed border-steel bg-steel/10 transition flex items-center justify-between gap-2'
+            : 'text-left p-3 rounded-xl border border-sand bg-white hover:border-charcoal transition flex items-center justify-between gap-2';
 
         card.innerHTML = `
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               ${isSelected ? `<span class="px-1.5 py-0.5 rounded bg-crimson text-white text-[10px] font-extrabold">#${orderIdx + 1}</span>` : ''}
+              ${isReserve ? `<span class="px-1.5 py-0.5 rounded bg-steel text-white text-[10px] font-extrabold">RESERVA</span>` : ''}
               <span class="text-xs font-bold text-charcoal truncate">${escapeHtml(p.name)}</span>
             </div>
             <p class="text-[11px] text-stone mt-0.5 truncate">
@@ -2007,14 +2022,21 @@
           </div>
           <div class="text-right shrink-0">
             <p class="text-xs font-extrabold text-gold">${p.stats.avg.toFixed(2)}</p>
-            <p class="text-[10px] font-bold uppercase ${isSelected ? 'text-crimson' : 'text-stone'}">${isSelected ? 'Convocado' : 'Sumar'}</p>
+            <p class="text-[10px] font-bold uppercase ${isSelected ? 'text-crimson' : isReserve ? 'text-steel' : 'text-stone'}">${isSelected ? 'Reserva' : isReserve ? 'Quitar' : 'Sumar'}</p>
           </div>
         `;
 
         card.addEventListener('click', () => {
           const idx = selectedOrder.indexOf(p.id);
-          if (idx === -1) selectedOrder.push(p.id);
-          else selectedOrder.splice(idx, 1);
+          const resIdx = reserveOrder.indexOf(p.id);
+          if (idx !== -1) {
+            selectedOrder.splice(idx, 1);
+            reserveOrder.push(p.id);
+          } else if (resIdx !== -1) {
+            reserveOrder.splice(resIdx, 1);
+          } else {
+            selectedOrder.push(p.id);
+          }
           renderMatchSelection();
         });
 
@@ -2312,6 +2334,7 @@
         }
         await fetchFromSheet(true, true);
         selectedOrder = players.map(p => p.id);
+        reserveOrder = [];
         renderAll();
         showToast(res.added === 0
           ? 'Los jugadores de prueba ya estaban en la Google Sheet.'
@@ -2351,10 +2374,12 @@
     document.getElementById('matchFilterInput').addEventListener('input', renderMatchSelection);
     document.getElementById('selectAllBtn').addEventListener('click', () => {
       selectedOrder = players.map(p => p.id);
+      reserveOrder = [];
       renderMatchSelection();
     });
     document.getElementById('clearSelectionBtn').addEventListener('click', () => {
       selectedOrder = [];
+      reserveOrder = [];
       lastMatchResult = null;
       renderMatchSelection();
       renderMatchResults();
