@@ -2004,16 +2004,16 @@
         const card = document.createElement('button');
         card.type = 'button';
         card.className = isSelected
-          ? 'text-left p-3 rounded-xl border-2 border-crimson bg-crimson/5 transition flex items-center justify-between gap-2'
+          ? 'text-left p-3 rounded-xl border-2 border-steel bg-steel/10 transition flex items-center justify-between gap-2'
           : isReserve
-            ? 'text-left p-3 rounded-xl border-2 border-dashed border-steel bg-steel/10 transition flex items-center justify-between gap-2'
+            ? 'text-left p-3 rounded-xl border-2 border-dashed border-crimson bg-crimson/5 transition flex items-center justify-between gap-2'
             : 'text-left p-3 rounded-xl border border-sand bg-white hover:border-charcoal transition flex items-center justify-between gap-2';
 
         card.innerHTML = `
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              ${isSelected ? `<span class="px-1.5 py-0.5 rounded bg-crimson text-white text-[10px] font-extrabold">#${orderIdx + 1}</span>` : ''}
-              ${isReserve ? `<span class="px-1.5 py-0.5 rounded bg-steel text-white text-[10px] font-extrabold">RESERVA</span>` : ''}
+              ${isSelected ? `<span class="px-1.5 py-0.5 rounded bg-steel text-white text-[10px] font-extrabold">#${orderIdx + 1}</span>` : ''}
+              ${isReserve ? `<span class="px-1.5 py-0.5 rounded bg-crimson text-white text-[10px] font-extrabold">RESERVA</span>` : ''}
               <span class="text-xs font-bold text-charcoal truncate">${escapeHtml(p.name)}</span>
             </div>
             <p class="text-[11px] text-stone mt-0.5 truncate">
@@ -2022,7 +2022,7 @@
           </div>
           <div class="text-right shrink-0">
             <p class="text-xs font-extrabold text-gold">${p.stats.avg.toFixed(2)}</p>
-            <p class="text-[10px] font-bold uppercase ${isSelected ? 'text-crimson' : isReserve ? 'text-steel' : 'text-stone'}">${isSelected ? 'Reserva' : isReserve ? 'Quitar' : 'Sumar'}</p>
+            <p class="text-[10px] font-bold uppercase ${isSelected ? 'text-steel' : isReserve ? 'text-crimson' : 'text-stone'}">${isSelected ? 'Convocado' : isReserve ? 'Quitar' : 'Sumar'}</p>
           </div>
         `;
 
