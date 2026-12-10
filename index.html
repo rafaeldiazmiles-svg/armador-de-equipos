@@ -805,6 +805,75 @@
       return score;
     }
 
+    // Distancia Damerau-Levenshtein (variante OSA): una transposición "gsaton"→"gaston" cuenta como 1
+    function damerauDistance(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const d = Array.from({ length: m + 1 }, (_, i) => [i, ...new Array(n).fill(0)]);
+      for (let j = 0; j <= n; j++) d[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return d[m][n];
+    }
+
+    // Errores de tipeo tolerados según el largo de lo escrito
+    function allowedTypos(len) {
+      if (len <= 3) return 0;
+      if (len <= 6) return 1;
+      return 2;
+    }
+
+    // Puntaje de un fragmento escrito contra una palabra del nombre (0 = no coincide)
+    function tokenMatchScore(q, t) {
+      if (t === q) return 100;
+      if (t.startsWith(q)) return 85;
+      if (q.length >= 2 && t.includes(q)) return 70;
+      const maxTypos = allowedTypos(q.length);
+      if (!maxTypos) return 0;
+      // Contra la palabra completa y contra su comienzo (el usuario puede estar escribiendo todavía)
+      let best = damerauDistance(q, t);
+      for (const len of [q.length - 1, q.length, q.length + 1]) {
+        if (len > 0 && len < t.length) best = Math.min(best, damerauDistance(q, t.slice(0, len)));
+      }
+      return best <= maxTypos ? 60 - best * 15 : 0;
+    }
+
+    // Puntaje de búsqueda del plantel: sin acentos, por substring, palabras parciales y con typos.
+    // Cada palabra escrita tiene que coincidir con alguna palabra del nombre.
+    function rosterMatchScore(query, name) {
+      const q = normalizeText(query);
+      const n = normalizeText(name);
+      if (!q || !n) return 0;
+      if (q === n) return 1000;
+      if (n.startsWith(q)) return 900;
+      if (n.includes(q)) return 800;
+      const qCompact = q.replace(/\s+/g, '');
+      const nCompact = n.replace(/\s+/g, '');
+      if (qCompact.length >= 2 && nCompact.includes(qCompact)) return 750;
+
+      const nTokens = n.split(' ');
+      let total = 0;
+      for (const qt of q.split(' ')) {
+        const best = Math.max(...nTokens.map(t => tokenMatchScore(qt, t)));
+        if (!best) {
+          // Último recurso: el nombre entero con typos, solo si lo escrito tiene casi el mismo largo
+          if (Math.abs(qCompact.length - nCompact.length) > 1) return 0;
+          const typos = damerauDistance(qCompact, nCompact);
+          return typos <= allowedTypos(qCompact.length) ? 400 - typos * 50 : 0;
+        }
+        total += best;
+      }
+      return Math.round(total / q.split(' ').length) * 5;
+    }
+
     // Misma clave que usa la Sheet para agrupar votos: "Santi V." y "Santi V" son el mismo jugador
     function findPlayerBySlug(name) {
       const id = slugify(name);
@@ -828,7 +897,7 @@
     // =====================================================
     // CONEXIÓN CON GOOGLE APPS SCRIPT (LECTURA / ESCRITURA)
     // =====================================================
-    let isSyncing = false;
+    let syncInFlight = null; // Promesa de la sincronización en curso: quien llame durante ella la espera
     let lastSyncAt = 0;
 
     function applySheetRows(rows) {
@@ -861,30 +930,43 @@
       hydratePlayers(Array.from(grouped.values()));
     }
 
-    async function fetchFromSheet(silent = false, force = false) {
-      if (isSyncing) return;
-      if (!force && silent && Date.now() - lastSyncAt < 2000) return;
-
-      isSyncing = true;
-      try {
-        setConnectionStatus('Sincronizando...', 'bg-gold');
-        const res = await fetch(`${SHEET_WEB_APP_URL}?t=${Date.now()}`, {
-          method: 'GET',
-          cache: 'no-store',
-          redirect: 'follow'
+    // Devuelve true si los datos en memoria quedaron sincronizados con la Sheet, false si falló
+    function fetchFromSheet(silent = false, force = false) {
+      if (syncInFlight) {
+        if (silent) return syncInFlight;
+        return syncInFlight.then(ok => {
+          showToast(ok
+            ? `Planilla sincronizada (${players.length} jugadores).`
+            : 'No se pudo leer la Google Sheet. Verificá tu conexión.');
+          return ok;
         });
-        const rows = await res.json();
-        if (!Array.isArray(rows)) throw new Error('Respuesta inválida');
-        applySheetRows(rows);
-        lastSyncAt = Date.now();
-        setConnectionStatus('Sheet conectada', 'bg-emerald-600');
-        if (!silent) showToast(`Planilla sincronizada (${players.length} jugadores).`);
-      } catch (err) {
-        setConnectionStatus('Error de conexión', 'bg-crimson');
-        if (!silent) showToast('No se pudo leer la Google Sheet. Verificá tu conexión.');
-      } finally {
-        isSyncing = false;
       }
+      if (!force && silent && Date.now() - lastSyncAt < 2000) return Promise.resolve(true);
+
+      syncInFlight = (async () => {
+        try {
+          setConnectionStatus('Sincronizando...', 'bg-gold');
+          const res = await fetch(`${SHEET_WEB_APP_URL}?t=${Date.now()}`, {
+            method: 'GET',
+            cache: 'no-store',
+            redirect: 'follow'
+          });
+          const rows = await res.json();
+          if (!Array.isArray(rows)) throw new Error('Respuesta inválida');
+          applySheetRows(rows);
+          lastSyncAt = Date.now();
+          setConnectionStatus('Sheet conectada', 'bg-emerald-600');
+          if (!silent) showToast(`Planilla sincronizada (${players.length} jugadores).`);
+          return true;
+        } catch (err) {
+          setConnectionStatus('Error de conexión', 'bg-crimson');
+          if (!silent) showToast('No se pudo leer la Google Sheet. Verificá tu conexión.');
+          return false;
+        } finally {
+          syncInFlight = null;
+        }
+      })();
+      return syncInFlight;
     }
 
     async function postToSheet(payload) {
@@ -1324,6 +1406,27 @@
       const playingCount = teamCount * perTeam;
       const reservesCount = totalSelected - playingCount;
       return { teamCount, playingCount, reservesCount, matchSize };
+    }
+
+    let teamsBuildInFlight = false;
+
+    // Siempre arma con datos recién leídos de la Sheet; si la lectura falla no arma con datos viejos
+    async function buildTeamsWithFreshData(shuffleNoise, btn) {
+      if (teamsBuildInFlight) return;
+      teamsBuildInFlight = true;
+      const label = btn.textContent;
+      btn.textContent = 'Sincronizando...';
+      try {
+        const ok = await fetchFromSheet(true, true);
+        if (!ok) {
+          showToast('No se pudo leer la Google Sheet, así que no se armaron los equipos (evitamos usar datos viejos). Revisá tu conexión y probá de nuevo.');
+          return;
+        }
+        buildBalancedTeams(shuffleNoise);
+      } finally {
+        btn.textContent = label;
+        teamsBuildInFlight = false;
+      }
     }
 
     function buildBalancedTeams(shuffleNoise = 0) {
@@ -1983,6 +2086,19 @@
       }
     }
 
+    function scrollToRosterPlayer(playerId) {
+      const row = [...document.querySelectorAll('#rosterList [data-player-id]')].find(r => r.dataset.playerId === playerId);
+      if (!row) return;
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row.style.transition = 'background-color 0.3s, box-shadow 0.3s';
+      row.style.backgroundColor = '#FDE68A';
+      row.style.boxShadow = '0 0 0 2px #1D74D6';
+      setTimeout(() => {
+        row.style.backgroundColor = '';
+        row.style.boxShadow = '';
+      }, 1800);
+    }
+
     function renderRoster() {
       const query = normalizeText(document.getElementById('rosterSearchInput').value);
       const notice = document.getElementById('exactMatchNotice');
@@ -1994,7 +2110,13 @@
 
       const exact = query ? findPlayerBySlug(query) : null;
       if (exact) {
-        notice.textContent = `${exact.name} ya está registrado en el plantel. Tocá "Votar" en su fila para sumar tu voto.`;
+        notice.innerHTML = '';
+        const goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.className = 'w-full text-left hover:underline';
+        goBtn.textContent = `${exact.name} ya está registrado en el plantel. Tocá "Votar" en su fila para sumar tu voto. Ver en la lista ↓`;
+        goBtn.addEventListener('click', () => scrollToRosterPlayer(exact.id));
+        notice.appendChild(goBtn);
         notice.classList.remove('hidden');
       } else {
         notice.classList.add('hidden');
@@ -2021,22 +2143,36 @@
         liveBox.classList.add('hidden');
       }
 
-      // Siempre mostrar la lista completa ordenada por promedio
-      const sorted = [...players].sort((a, b) => (b.stats.avg - a.stats.avg) || a.name.localeCompare(b.name, 'es'));
+      // Sin búsqueda: lista completa por promedio. Con búsqueda: solo coincidencias, la mejor primero
+      const byAvg = (a, b) => (b.stats.avg - a.stats.avg) || a.name.localeCompare(b.name, 'es');
+      const matchScores = new Map(query ? players.map(p => [p.id, rosterMatchScore(query, p.name)]) : []);
+      const sorted = query
+        ? players.filter(p => matchScores.get(p.id) > 0)
+          .sort((a, b) => (matchScores.get(b.id) - matchScores.get(a.id)) || byAvg(a, b))
+        : [...players].sort(byAvg);
 
-      if (sorted.length === 0) {
+      if (players.length === 0) {
         list.innerHTML = '<p class="text-xs text-stone py-6 text-center">Todavía no hay jugadores cargados.</p>';
         return;
       }
+      if (query) {
+        const info = document.createElement('p');
+        info.className = 'text-[11px] font-semibold text-stone py-2 px-2';
+        info.textContent = sorted.length
+          ? `${sorted.length} de ${players.length} coinciden con "${document.getElementById('rosterSearchInput').value.trim()}".`
+          : `Ningún jugador del plantel coincide con "${document.getElementById('rosterSearchInput').value.trim()}". Podés agregarlo como nuevo.`;
+        list.appendChild(info);
+      }
 
       for (const p of sorted) {
-        const isMatch = query && scoreNameSimilarity(query, p.name) > 0;
+        const isMatch = Boolean(query);
         const alreadyVoted = hasCurrentUserVoted(p);
         const secTxt = p.stats.secondary.length
           ? ' · ' + p.stats.secondary.map(s => `${s} (${p.stats.posCounts[s]})`).join(', ')
           : '';
 
         const row = document.createElement('div');
+        row.dataset.playerId = p.id;
         row.className = `py-3 px-2 flex items-center justify-between gap-3 transition rounded-lg ${isMatch ? 'bg-ivory' : ''}`;
         row.innerHTML = `
           <div class="min-w-0">
@@ -2197,8 +2333,9 @@
           ? 'tab-active py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition'
           : 'tab-inactive py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition';
       });
-      // Traer siempre la lista actualizada desde la Google Sheet al abrir cada menú
-      fetchFromSheet(true);
+      // Traer siempre la lista actualizada desde la Google Sheet al abrir cada menú;
+      // el Plantel registrado (pestaña Votar) se sincroniza siempre, sin el atajo de 2 s
+      fetchFromSheet(true, tab === 'vote');
     }
 
     document.getElementById('tabMatchBtn').addEventListener('click', () => switchTab('match'));
@@ -2217,8 +2354,8 @@
       renderMatchSelection();
       renderMatchResults();
     });
-    document.getElementById('buildTeamsBtn').addEventListener('click', () => buildBalancedTeams(0));
-    document.getElementById('reshuffleBtn').addEventListener('click', () => buildBalancedTeams(0.55));
+    document.getElementById('buildTeamsBtn').addEventListener('click', e => buildTeamsWithFreshData(0, e.currentTarget));
+    document.getElementById('reshuffleBtn').addEventListener('click', e => buildTeamsWithFreshData(0.55, e.currentTarget));
     document.getElementById('copyWhatsappTextBtn').addEventListener('click', () => {
       const txt = buildWhatsappText();
       if (txt) copyTextFallback(txt);
