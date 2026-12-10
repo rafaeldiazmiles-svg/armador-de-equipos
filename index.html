@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expatriate Montevideo - Armador de Equipos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            ivory: '#F6F4EF',
+            sand: '#E4DFD3',
+            crimson: '#8E131B',
+            crimsonDark: '#6E0D14',
+            steel: '#3D739B',
+            steelDark: '#2C587A',
+            gold: '#B68F40',
+            charcoal: '#1A1B1E',
+            stone: '#6B6A66'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F6F4EF;
+      color: #1A1B1E;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-active {
+      background-color: #1A1B1E;
+      color: #FFFFFF;
+    }
+    .tab-inactive {
+      background-color: transparent;
+      color: #6B6A66;
+    }
+    .tab-inactive:hover {
+      color: #1A1B1E;
+    }
+    .toast-enter {
+      animation: toastFade 0.2s ease-out;
+    }
+    @keyframes toastFade {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Encabezado con escudo Expatriate Montevideo -->
+  <header class="bg-white border-b border-sand sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Escudo SVG minimalista inspirado en el logo oficial -->
+        <svg class="w-11 h-12 shrink-0" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Escudo Expatriate Montevideo">
+          <path d="M60 4L112 20V66C112 98 89 121 60 132C31 121 8 98 8 66V20L60 4Z" fill="#FFFFFF" stroke="#B68F40" stroke-width="5"/>
+          <path d="M18 27L60 14L102 27V38H18V27Z" fill="#8E131B"/>
+          <text x="60" y="56" text-anchor="middle" fill="#B68F40" font-family="Inter, sans-serif" font-weight="800" font-size="13" letter-spacing="0.5">EXPATRIATE</text>
+          <text x="60" y="75" text-anchor="middle" fill="#3D739B" font-family="Inter, sans-serif" font-weight="900" font-size="14.5" letter-spacing="0.4">MONTEVIDEO</text>
+          <text x="60" y="87" text-anchor="middle" fill="#1A1B1E" font-family="Inter, sans-serif" font-weight="700" font-size="6.4" letter-spacing="0.6">SPORTS &amp; SOCIAL CLUB</text>
+          <path d="M22 94H98C94 109 79 119 60 125C41 119 26 109 22 94Z" fill="#1A1B1E"/>
+          <circle cx="44" cy="107" r="4" fill="#B68F40"/>
+          <circle cx="60" cy="104" r="5" fill="#B68F40"/>
+          <circle cx="76" cy="107" r="4" fill="#B68F40"/>
+          <path d="M38 119C38 114 42 112 44 112C46 112 50 114 50 119" fill="#B68F40"/>
+          <path d="M52 121C52 114 56 111 60 111C64 111 68 114 68 121" fill="#B68F40"/>
+          <path d="M70 119C70 114 74 112 76 112C78 112 82 114 82 119" fill="#B68F40"/>
+        </svg>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-charcoal truncate uppercase">Expatriate Montevideo</h1>
+          <p class="text-[11px] font-medium text-stone truncate">Sports &amp; Social Club · Balanceador DT</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ivory border border-sand text-[11px] font-semibold text-stone">
+          <span id="connectionDot" class="w-2 h-2 rounded-full bg-gold"></span>
+          <span id="connectionText">Conectando...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegación principal -->
+    <div class="max-w-5xl mx-auto px-4 pb-3">
+      <nav class="grid grid-cols-3 gap-1 p-1 bg-ivory rounded-xl border border-sand" aria-label="Secciones">
+        <button id="tabMatchBtn" type="button" class="tab-active py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          Armar Equipos
+        </button>
+        <button id="tabVoteBtn" type="button" class="tab-inactive py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          Votar y Plantel
+        </button>
+        <button id="tabDataBtn" type="button" class="tab-inactive py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          Datos / Sheet
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ================================================= -->
+    <!-- SECCIÓN 1: ARMAR EQUIPOS                          -->
+    <!-- ================================================= -->
+    <section id="sectionMatch" class="space-y-5">
+
+      <!-- Formato de partido -->
+      <div class="bg-white rounded-xl border border-sand p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-charcoal">Formato del partido</h2>
+            <p class="text-xs text-stone mt-0.5">La cantidad de equipos y reservas se calcula automáticamente según los convocados.</p>
+          </div>
+          <div id="teamsIndicator" class="text-xs font-bold text-steel bg-ivory border border-sand px-3 py-1.5 rounded-lg self-start sm:self-auto">
+            0 seleccionados
+          </div>
+        </div>
+
+        <div id="formatButtons" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <!-- Botones de formato generados por JS -->
+        </div>
+      </div>
+
+      <!-- Selección de convocados -->
+      <div class="bg-white rounded-xl border border-sand p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-charcoal">
+              Convocados (<span id="selectedCountLabel">0</span> / <span id="totalPlayersMatchLabel">0</span>)
+            </h2>
+            <p class="text-xs text-stone mt-0.5">Tocá cada jugador para sumarlo o quitarlo. El número indica su orden en la lista.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="selectAllBtn" type="button" class="px-3 py-1.5 rounded-lg border border-sand bg-ivory hover:border-charcoal text-xs font-bold text-charcoal transition">
+              Seleccionar todos
+            </button>
+            <button id="clearSelectionBtn" type="button" class="px-3 py-1.5 rounded-lg border border-sand bg-white hover:border-crimson text-xs font-bold text-stone hover:text-crimson transition">
+              Limpiar
+            </button>
+          </div>
+        </div>
+
+        <input id="matchFilterInput" type="text" placeholder="Filtrar jugador por nombre..."
+          class="w-full px-3.5 py-2.5 rounded-lg border border-sand bg-ivory/60 text-sm focus:outline-none focus:border-steel focus:bg-white transition" />
+
+        <div id="matchPlayersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+          <!-- Tarjetas de jugadores generadas por JS -->
+        </div>
+
+        <div class="pt-2 border-t border-sand flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div id="matchSummaryHint" class="text-xs text-stone">
+            Para 7 vs 7 los titulares deben ser múltiplo de 14.
+          </div>
+          <button id="buildTeamsBtn" type="button"
+            class="px-5 py-3 rounded-xl bg-crimson hover:bg-crimsonDark text-white text-sm font-bold shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            Armar Equipos Balanceados
+          </button>
+        </div>
+      </div>
+
+      <!-- Resultado de equipos balanceados -->
+      <div id="resultsContainer" class="hidden space-y-4">
+        <div class="bg-white rounded-xl border border-sand p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-charcoal">Equipos armados</h2>
+            <p id="balanceMetrics" class="text-xs text-stone mt-0.5"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="reshuffleBtn" type="button"
+              class="px-3.5 py-2 rounded-lg border border-sand bg-ivory hover:border-charcoal text-xs font-bold text-charcoal transition">
+              Re-mezclar
+            </button>
+            <button id="copyWhatsappTextBtn" type="button"
+              class="px-3.5 py-2 rounded-lg border border-steel text-steel hover:bg-steel hover:text-white text-xs font-bold transition">
+              Copiar texto
+            </button>
+            <button id="openPosterModalBtn" type="button"
+              class="px-4 py-2 rounded-lg bg-charcoal hover:bg-black text-white text-xs font-bold transition">
+              Generar Placa WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <div id="teamsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Tarjetas de equipos generadas por JS -->
+        </div>
+
+        <div id="reservesCard" class="hidden bg-white rounded-xl border border-sand p-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-charcoal mb-2">Reservas</h3>
+          <div id="reservesList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================================================= -->
+    <!-- SECCIÓN 2: VOTAR Y PLANTEL                        -->
+    <!-- ================================================= -->
+    <section id="sectionVote" class="hidden space-y-5">
+
+      <!-- Estado de verificación por correo -->
+      <div class="bg-white rounded-xl border border-sand p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-charcoal">Verificación de votante</p>
+          <p id="voterStatusText" class="text-xs text-stone mt-0.5">
+            Ingresá y verificá tu correo para votar. Si volvés a votar al mismo jugador, queda solo tu último voto.
+          </p>
+        </div>
+        <button id="openVerifyBtn" type="button"
+          class="px-3.5 py-2 rounded-lg border border-steel text-steel hover:bg-steel hover:text-white text-xs font-bold transition self-start sm:self-auto">
+          Verificar correo
+        </button>
+      </div>
+
+      <!-- Buscador / Alta con anti-duplicados -->
+      <div class="bg-white rounded-xl border border-sand p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-charcoal">Buscar o agregar jugador</h2>
+          <p class="text-xs text-stone mt-0.5">Escribí el nombre. Si ya existe o hay alguien parecido, el sistema te avisa antes de crear uno nuevo.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="rosterSearchInput" type="text" placeholder="Ej: Rafa Diaz, Santi V, Pollo..."
+            class="flex-1 px-3.5 py-2.5 rounded-lg border border-sand bg-ivory/60 text-sm focus:outline-none focus:border-steel focus:bg-white transition" />
+          <button id="addPlayerBtn" type="button"
+            class="px-5 py-2.5 rounded-lg bg-crimson hover:bg-crimsonDark text-white text-xs sm:text-sm font-bold transition">
+            Agregar jugador
+          </button>
+        </div>
+        <div id="exactMatchNotice" class="hidden text-xs font-semibold text-steel bg-ivory border border-sand rounded-lg px-3 py-2"></div>
+        <div id="liveSimilarBox" class="hidden space-y-1.5 bg-ivory border border-sand rounded-xl p-3"></div>
+      </div>
+
+      <!-- Lista completa del plantel (siempre visible) -->
+      <div class="bg-white rounded-xl border border-sand p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-charcoal">
+            Plantel registrado (<span id="rosterCountLabel">0</span>)
+          </h2>
+          <span class="text-[11px] font-medium text-stone">Ordenado por promedio</span>
+        </div>
+
+        <div id="rosterList" class="divide-y divide-sand/80">
+          <!-- Lista completa generada por JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================================================= -->
+    <!-- SECCIÓN 3: DATOS / SHEET (TABLA DIRECTA)          -->
+    <!-- ================================================= -->
+    <section id="sectionData" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-sand p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-charcoal">Planilla de jugadores guardados</h2>
+            <p class="text-xs text-stone mt-0.5">Datos sincronizados directamente con la Google Sheet del club.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="syncSheetNowBtn" type="button"
+              class="px-3.5 py-2 rounded-lg border border-steel text-steel hover:bg-steel hover:text-white text-xs font-bold transition">
+              Sincronizar Sheet
+            </button>
+            <button id="seedFromDataBtn" type="button"
+              class="px-3.5 py-2 rounded-lg border border-sand bg-ivory hover:border-charcoal text-xs font-bold text-charcoal transition">
+              Cargar 31 de prueba
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-sand rounded-lg">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-ivory text-stone uppercase text-[10px] tracking-wider border-b border-sand">
+                <th class="py-2.5 px-3 font-bold">#</th>
+                <th class="py-2.5 px-3 font-bold">Jugador</th>
+                <th class="py-2.5 px-3 font-bold text-right">Prom.</th>
+                <th class="py-2.5 px-3 font-bold text-right">Votos</th>
+                <th class="py-2.5 px-3 font-bold">Principal</th>
+                <th class="py-2.5 px-3 font-bold">Secundarias</th>
+                <th class="py-2.5 px-2 font-bold text-center">ARQ</th>
+                <th class="py-2.5 px-2 font-bold text-center">DEF</th>
+                <th class="py-2.5 px-2 font-bold text-center">MED</th>
+                <th class="py-2.5 px-2 font-bold text-center">DEL</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody" class="divide-y divide-sand/70 bg-white">
+              <!-- Filas generadas por JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================================================= -->
+  <!-- MODAL: VERIFICACIÓN DE CORREO (CÓDIGO 6 DÍGITOS)  -->
+  <!-- ================================================= -->
+  <div id="verifyModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-charcoal">Verificar correo electrónico</h3>
+        <button id="closeVerifyModalBtn" type="button" class="text-stone hover:text-charcoal text-sm font-bold px-2 py-1">Cerrar</button>
+      </div>
+
+      <div id="verifyStepEmail" class="space-y-3">
+        <p class="text-xs text-stone">
+          Te enviaremos un código de 6 dígitos a tu correo para validar tu identidad y evitar votos duplicados.
+        </p>
+        <input id="verifyEmailInput" type="email" placeholder="tu.correo@ejemplo.com"
+          class="w-full px-3.5 py-2.5 rounded-lg border border-sand bg-ivory/60 text-sm focus:outline-none focus:border-steel focus:bg-white" />
+        <button id="sendCodeBtn" type="button"
+          class="w-full py-2.5 rounded-lg bg-crimson hover:bg-crimsonDark text-white text-xs sm:text-sm font-bold transition">
+          Enviar código de verificación
+        </button>
+      </div>
+
+      <div id="verifyStepCode" class="hidden space-y-3">
+        <p class="text-xs text-stone">
+          Ingresá el código de 6 dígitos enviado a <strong id="verifyEmailTarget" class="text-charcoal"></strong>. Revisá también la carpeta de spam.
+        </p>
+        <input id="verifyCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000"
+          class="w-full px-3.5 py-2.5 rounded-lg border border-sand bg-ivory/60 text-center text-lg font-extrabold tracking-[0.35em] focus:outline-none focus:border-steel focus:bg-white" />
+        <div class="flex gap-2">
+          <button id="backToEmailBtn" type="button"
+            class="px-3.5 py-2.5 rounded-lg border border-sand bg-ivory text-xs font-bold text-charcoal">
+            Cambiar correo
+          </button>
+          <button id="confirmCodeBtn" type="button"
+            class="flex-1 py-2.5 rounded-lg bg-steel hover:bg-steelDark text-white text-xs sm:text-sm font-bold transition">
+            Confirmar código
+          </button>
+        </div>
+      </div>
+
+      <p id="verifyErrorMsg" class="hidden text-xs font-semibold text-crimson"></p>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL: VOTAR JUGADOR (DOBLE CLIC = PRINCIPAL)     -->
+  <!-- ================================================= -->
+  <div id="voteModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-stone">Registrar voto</p>
+          <h3 id="voteModalPlayerName" class="text-base font-extrabold text-charcoal"></h3>
+        </div>
+        <button id="closeVoteModalBtn" type="button" class="text-stone hover:text-charcoal text-sm font-bold px-2 py-1">Cerrar</button>
+      </div>
+
+      <!-- Puntaje 1 al 5 -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-charcoal">Puntaje (1 al 5)</label>
+        <div id="voteScoreButtons" class="grid grid-cols-5 gap-2">
+          <!-- Botones 1..5 generados por JS -->
+        </div>
+      </div>
+
+      <!-- Posiciones con doble clic para principal -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold uppercase tracking-wider text-charcoal">Posiciones</label>
+          <span class="text-[11px] text-stone">1 clic: juega · 2do clic: Principal</span>
+        </div>
+        <div id="votePositionButtons" class="grid grid-cols-2 gap-2">
+          <!-- Botones de posición generados por JS -->
+        </div>
+        <p id="votePrimaryHint" class="text-[11px] text-stone"></p>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2">
+        <button id="cancelVoteBtn" type="button"
+          class="px-4 py-2 rounded-lg border border-sand bg-ivory text-xs font-bold text-charcoal">
+          Cancelar
+        </button>
+        <button id="submitVoteBtn" type="button"
+          class="px-5 py-2 rounded-lg bg-crimson hover:bg-crimsonDark text-white text-xs font-bold transition">
+          Guardar voto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL: CONFIRMAR NUEVO JUGADOR / SIMILARES        -->
+  <!-- ================================================= -->
+  <div id="newPlayerModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-charcoal">Confirmar nuevo jugador</h3>
+        <button id="closeNewPlayerModalBtn" type="button" class="text-stone hover:text-charcoal text-sm font-bold px-2 py-1">Cerrar</button>
+      </div>
+
+      <p class="text-xs text-stone">
+        Vas a registrar a <strong id="newPlayerPendingName" class="text-charcoal"></strong>.
+      </p>
+
+      <div id="similarPlayersBox" class="hidden space-y-2 bg-ivory border border-sand rounded-xl p-3">
+        <p class="text-xs font-bold text-crimson">
+          Encontramos jugadores con nombres parecidos o partes en común. ¿El que querés ingresar no es uno de estos?
+        </p>
+        <div id="similarPlayersList" class="space-y-1.5"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="cancelNewPlayerBtn" type="button"
+          class="px-4 py-2 rounded-lg border border-sand bg-white text-xs font-bold text-stone">
+          Cancelar
+        </button>
+        <button id="confirmNewPlayerBtn" type="button"
+          class="px-4 py-2 rounded-lg bg-crimson hover:bg-crimsonDark text-white text-xs font-bold transition">
+          No, es un jugador nuevo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL: CONFIRMAR ELIMINACIÓN DE JUGADOR           -->
+  <!-- ================================================= -->
+  <div id="deletePlayerModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-sand max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <h3 class="text-sm font-extrabold uppercase tracking-wider text-charcoal">Eliminar jugador</h3>
+      <p class="text-xs text-stone">
+        ¿Seguro que querés eliminar a <strong id="deletePlayerName" class="text-charcoal"></strong> del plantel?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelDeletePlayerBtn" type="button"
+          class="px-4 py-2 rounded-lg border border-sand bg-ivory text-xs font-bold text-charcoal">
+          Cancelar
+        </button>
+        <button id="confirmDeletePlayerBtn" type="button"
+          class="px-4 py-2 rounded-lg bg-crimson hover:bg-crimsonDark text-white text-xs font-bold transition">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL: PLACA WHATSAPP (CANVAS 1080x1350)          -->
+  <!-- ================================================= -->
+  <div id="posterModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-sand max-w-3xl w-full p-4 sm:p-5 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-charcoal">Placa para WhatsApp</h3>
+        <button id="closePosterModalBtn" type="button" class="text-stone hover:text-charcoal text-sm font-bold px-2 py-1">Cerrar</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+        <!-- Controles editables -->
+        <div class="md:col-span-5 space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-stone mb-1">Horario</label>
+            <input id="posterTimeInput" type="text" value="20 HS"
+              class="w-full px-3 py-2 rounded-lg border border-sand bg-ivory/60 text-xs font-bold text-charcoal focus:outline-none focus:border-steel" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-stone mb-1">Precio</label>
+            <input id="posterPriceInput" type="text" value="$ 350"
+              class="w-full px-3 py-2 rounded-lg border border-sand bg-ivory/60 text-xs font-bold text-charcoal focus:outline-none focus:border-steel" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-stone mb-1">Aviso de pago</label>
+            <input id="posterNoticeInput" type="text" value="Oca Blue 9511114 Jose Ramos"
+              class="w-full px-3 py-2 rounded-lg border border-sand bg-ivory/60 text-xs font-bold text-charcoal focus:outline-none focus:border-steel" />
+          </div>
+          <label class="flex items-center gap-2 text-xs font-medium text-charcoal cursor-pointer pt-1">
+            <input id="posterShowPosCheckbox" type="checkbox" class="rounded border-sand text-crimson focus:ring-crimson" />
+            Mostrar posiciones (DEF, MED, DEL)
+          </label>
+
+          <div class="pt-2 space-y-2">
+            <button id="sharePosterBtn" type="button"
+              class="w-full py-2.5 rounded-lg bg-crimson hover:bg-crimsonDark text-white text-xs font-bold transition">
+              Compartir por WhatsApp
+            </button>
+            <button id="downloadPosterBtn" type="button"
+              class="w-full py-2.5 rounded-lg border border-charcoal text-charcoal hover:bg-charcoal hover:text-white text-xs font-bold transition">
+              Descargar imagen PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- Previsualización del canvas -->
+        <div class="md:col-span-7 flex justify-center bg-charcoal rounded-xl p-2">
+          <canvas id="posterCanvas" width="1080" height="1350" class="w-full max-w-[360px] h-auto rounded-lg"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-charcoal text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg toast-enter max-w-[90vw] text-center"></div>
+
+  <script>
+    // =====================================================
+    // CONFIGURACIÓN DE BASE ÚNICA (GOOGLE APPS SCRIPT)
+    // =====================================================
+    const SHEET_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxGUSP8-nUdarNGegUacGbuqHxyzzMsDUD02hy4LU-0GtVAYUBUWM8S6DRnPu2ZLcOL9A/exec';
+    const POSITIONS = ['Golero', 'Defensa', 'Medio', 'Delantero'];
+    const POS_SHORT = { Golero: 'ARQ', Defensa: 'DEF', Medio: 'MED', Delantero: 'DEL' };
+    const FORMAT_OPTIONS = [5, 6, 7, 8, 9, 11];
+
+    const TEAM_STYLES = [
+      { name: 'EQUIPO BLANCO', bannerBg: '#F4F4F4', bannerText: '#111111', border: '#D4D4D4', badgeBg: 'bg-ivory text-charcoal border-sand' },
+      { name: 'EQUIPO AZUL', bannerBg: '#1D74D6', bannerText: '#FFFFFF', border: '#1D74D6', badgeBg: 'bg-steel text-white border-steel' },
+      { name: 'EQUIPO ROJO', bannerBg: '#B81620', bannerText: '#FFFFFF', border: '#B81620', badgeBg: 'bg-crimson text-white border-crimson' },
+      { name: 'EQUIPO NEGRO', bannerBg: '#141518', bannerText: '#FFFFFF', border: '#2E3036', badgeBg: 'bg-charcoal text-white border-charcoal' },
+      { name: 'EQUIPO VERDE', bannerBg: '#1E7A46', bannerText: '#FFFFFF', border: '#1E7A46', badgeBg: 'bg-emerald-700 text-white border-emerald-700' },
+      { name: 'EQUIPO AMARILLO', bannerBg: '#D9A726', bannerText: '#111111', border: '#D9A726', badgeBg: 'bg-amber-400 text-charcoal border-amber-500' }
+    ];
+
+    // =====================================================
+    // ESTADO DE LA APLICACIÓN
+    // =====================================================
+    let players = [];
+    let selectedFormat = 7; // 7 vs 7 por defecto
+    let selectedOrder = []; // Array de IDs en orden de convocatoria
+    let lastMatchResult = null;
+    let toastTimer = null;
+
+    // Sesión verificada por correo
+    let verifiedSession = loadSavedSession();
+    let pendingActionAfterVerify = null;
+    let pendingVerifyEmail = '';
+
+    // Estado de modales
+    let voteModalState = {
+      playerId: null,
+      playerName: '',
+      isNewPlayer: false,
+      isUpdating: false,
+      score: 3,
+      positions: [],
+      primaryPosition: null
+    };
+    let pendingDeleteId = null;
+
+    // =====================================================
+    // UTILIDADES GENERALES
+    // =====================================================
+    function normalizeText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ');
+    }
+
+    function normalizeEmail(str) {
+      return String(str || '').toLowerCase().trim();
+    }
+
+    function slugify(str) {
+      return normalizeText(str).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('p-' + Date.now());
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function setConnectionStatus(label, dotColorClass) {
+      document.getElementById('connectionText').textContent = label;
+      const dot = document.getElementById('connectionDot');
+      dot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copiado al portapapeles.');
+      } catch (e) {
+        showToast('No se pudo copiar el texto.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function loadSavedSession() {
+      try {
+        const raw = localStorage.getItem('em_verified_session');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.email && parsed.token && parsed.voterKey) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    function saveSession(session) {
+      verifiedSession = session;
+      try {
+        if (session) localStorage.setItem('em_verified_session', JSON.stringify(session));
+        else localStorage.removeItem('em_verified_session');
+      } catch (e) {}
+      renderVoterStatus();
+      renderRoster();
+    }
+
+    // =====================================================
+    // ESTADÍSTICAS Y PRIORIDAD DE POSICIONES
+    // =====================================================
+    function computeStats(player) {
+      const votes = Array.isArray(player.votes) ? player.votes : [];
+      const count = votes.length;
+      const sum = votes.reduce((acc, v) => acc + (Number(v.score) || 3), 0);
+      const avg = count > 0 ? sum / count : 3.0;
+
+      // Conteo simple de menciones y puntaje ponderado (Principal vale 2, secundaria vale 1)
+      const posCounts = { Golero: 0, Defensa: 0, Medio: 0, Delantero: 0 };
+      const posWeights = { Golero: 0, Defensa: 0, Medio: 0, Delantero: 0 };
+      const voters = new Set();
+
+      for (const v of votes) {
+        const who = v.voterKey;
+        if (who) voters.add(who);
+        const list = Array.isArray(v.positions) && v.positions.length ? v.positions : ['Medio'];
+        for (const p of list) {
+          if (posCounts[p] !== undefined) {
+            posCounts[p] += 1;
+            posWeights[p] += 1;
+          }
+        }
+        if (v.primaryPosition && posWeights[v.primaryPosition] !== undefined) {
+          posWeights[v.primaryPosition] += 1; // Peso extra por posición principal
+        }
+      }
+
+      const rankedPositions = [...POSITIONS]
+        .filter(p => posCounts[p] > 0)
+        .sort((a, b) => (posWeights[b] - posWeights[a]) || (posCounts[b] - posCounts[a]));
+
+      const primary = rankedPositions[0] || 'Medio';
+      const secondary = rankedPositions.slice(1);
+      const gkRankIndex = rankedPositions.indexOf('Golero'); // 0 = principal, >=1 = secundario/terciario/cuarto, -1 = nunca votado
+
+      return {
+        avg,
+        voteCount: count,
+        posCounts,
+        posWeights,
+        rankedPositions,
+        primary,
+        secondary,
+        gkRankIndex,
+        voters
+      };
+    }
+
+    function hydratePlayers(rawList) {
+      players = rawList.map(p => ({
+        id: p.id || slugify(p.name),
+        name: String(p.name || '').trim(),
+        votes: Array.isArray(p.votes) ? p.votes : [],
+        stats: null
+      })).filter(p => p.name);
+
+      for (const p of players) {
+        p.stats = computeStats(p);
+      }
+
+      // Mantener solo los IDs seleccionados que siguen existiendo
+      const validIds = new Set(players.map(p => p.id));
+      selectedOrder = selectedOrder.filter(id => validIds.has(id));
+
+      renderAll();
+    }
+
+    // =====================================================
+    // DETECCIÓN DE NOMBRES SIMILARES (ANTI-DUPLICADOS)
+    // =====================================================
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function longestCommonSubstringLen(a, b) {
+      if (!a || !b) return 0;
+      let maxLen = 0;
+      const dp = new Array(b.length + 1).fill(0);
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = b.length; j >= 1; j--) {
+          if (a[i - 1] === b[j - 1]) {
+            dp[j] = dp[j - 1] + 1;
+            if (dp[j] > maxLen) maxLen = dp[j];
+          } else {
+            dp[j] = 0;
+          }
+        }
+      }
+      return maxLen;
+    }
+
+    function scoreNameSimilarity(query, targetName) {
+      const normQ = normalizeText(query);
+      const normT = normalizeText(targetName);
+      if (!normQ || !normT) return 0;
+      if (normQ === normT) return 100;
+
+      const compactQ = normQ.replace(/\s+/g, '');
+      const compactT = normT.replace(/\s+/g, '');
+      const qTokens = normQ.split(' ');
+      const tTokens = normT.split(' ');
+
+      let score = 0;
+
+      // 1. Substring directo completo (en cualquiera de los dos sentidos)
+      if (normT.includes(normQ)) {
+        score += 45 + (normT.startsWith(normQ) ? 10 : 0);
+      } else if (normQ.includes(normT)) {
+        score += 40;
+      }
+
+      // 2. Coincidencias parciales por palabra (prefijos, pedazos de palabras y errores de tipeo)
+      if (qTokens[0] === tTokens[0] && qTokens[0].length >= 2 && qTokens[1] && tTokens[1]) {
+        if (qTokens[1].startsWith(tTokens[1]) || tTokens[1].startsWith(qTokens[1])) {
+          score += 20;
+        }
+      }
+
+      for (const t1 of qTokens) {
+        if (t1.length < 2) continue;
+        for (const t2 of tTokens) {
+          if (t2.length < 2) continue;
+          if (t1 === t2) {
+            score += 24;
+          } else if (t2.includes(t1) || t1.includes(t2)) {
+            score += 18;
+          } else if (Math.min(t1.length, t2.length) >= 3 && levenshtein(t1, t2) <= 1) {
+            score += 14;
+          } else if (Math.min(t1.length, t2.length) >= 5 && levenshtein(t1, t2) <= 2) {
+            score += 10;
+          }
+        }
+      }
+
+      // 3. Cualquier pedazo de string en común (subcadena común más larga y bloques de 3 letras)
+      const lcs = longestCommonSubstringLen(compactQ, compactT);
+      const minChunk = compactQ.length <= 2 ? compactQ.length : 3;
+      if (lcs >= minChunk) {
+        score += lcs * 4;
+      }
+
+      if (compactQ.length >= 3 && compactT.length >= 3) {
+        const chunks = new Set();
+        for (let i = 0; i <= compactQ.length - 3; i++) {
+          chunks.add(compactQ.slice(i, i + 3));
+        }
+        let sharedChunks = 0;
+        for (const ch of chunks) {
+          if (compactT.includes(ch)) sharedChunks++;
+        }
+        if (sharedChunks > 0) score += sharedChunks * 3;
+      }
+
+      // 4. Distancia global cercana (errores de tipeo)
+      const dist = levenshtein(normQ, normT);
+      if (dist <= 2 && Math.min(normQ.length, normT.length) >= 4) {
+        score += 12;
+      }
+
+      return score;
+    }
+
+    // Misma clave que usa la Sheet para agrupar votos: "Santi V." y "Santi V" son el mismo jugador
+    function findPlayerBySlug(name) {
+      const id = slugify(name);
+      return players.find(p => p.id === id) || null;
+    }
+
+    function findSimilarPlayers(inputName, limit = 8) {
+      const normIn = normalizeText(inputName);
+      if (!normIn) return [];
+      const idIn = slugify(inputName);
+
+      return players
+        .filter(p => p.id !== idIn)
+        .map(p => ({ player: p, score: scoreNameSimilarity(normIn, p.name) }))
+        .filter(item => item.score > 0)
+        .sort((a, b) => (b.score - a.score) || a.player.name.localeCompare(b.player.name, 'es'))
+        .slice(0, limit)
+        .map(item => item.player);
+    }
+
+    // =====================================================
+    // CONEXIÓN CON GOOGLE APPS SCRIPT (LECTURA / ESCRITURA)
+    // =====================================================
+    let isSyncing = false;
+    let lastSyncAt = 0;
+
+    function applySheetRows(rows) {
+      const grouped = new Map();
+      for (const r of rows) {
+        const name = String(r.name || '').trim();
+        if (!name) continue;
+        const id = slugify(name);
+        const posArr = String(r.positions || 'Medio')
+          .split(',')
+          .map(s => s.trim())
+          .filter(s => POSITIONS.includes(s));
+
+        const vote = {
+          score: Number(r.score) || 3,
+          positions: posArr.length ? posArr : ['Medio'],
+          primaryPosition: r.primaryPosition && POSITIONS.includes(r.primaryPosition)
+            ? r.primaryPosition
+            : (posArr.length === 1 ? posArr[0] : null),
+          // La lectura pública solo trae el voterKey hasheado; nunca correos
+          voterKey: String(r.voterKey || '')
+        };
+
+        if (!grouped.has(id)) {
+          grouped.set(id, { id, name, votes: [vote] });
+        } else {
+          grouped.get(id).votes.push(vote);
+        }
+      }
+      hydratePlayers(Array.from(grouped.values()));
+    }
+
+    async function fetchFromSheet(silent = false, force = false) {
+      if (isSyncing) return;
+      if (!force && silent && Date.now() - lastSyncAt < 2000) return;
+
+      isSyncing = true;
+      try {
+        setConnectionStatus('Sincronizando...', 'bg-gold');
+        const res = await fetch(`${SHEET_WEB_APP_URL}?t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store',
+          redirect: 'follow'
+        });
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw new Error('Respuesta inválida');
+        applySheetRows(rows);
+        lastSyncAt = Date.now();
+        setConnectionStatus('Sheet conectada', 'bg-emerald-600');
+        if (!silent) showToast(`Planilla sincronizada (${players.length} jugadores).`);
+      } catch (err) {
+        setConnectionStatus('Error de conexión', 'bg-crimson');
+        if (!silent) showToast('No se pudo leer la Google Sheet. Verificá tu conexión.');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function postToSheet(payload) {
+      // Toda acción que escribe en la Sheet necesita el correo verificado + token de sesión
+      const isAuthAction = payload.action === 'sendCode' || payload.action === 'verifyCode';
+      const body = isAuthAction || !verifiedSession
+        ? payload
+        : { ...payload, email: verifiedSession.email, token: verifiedSession.token };
+
+      // text/plain evita el preflight OPTIONS de CORS en Google Apps Script
+      const res = await fetch(SHEET_WEB_APP_URL, {
+        method: 'POST',
+        cache: 'no-store',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!isAuthAction && data && data.error === 'unverified') {
+        // Token vencido o inexistente: limpiar la sesión para forzar una nueva verificación
+        saveSession(null);
+      }
+      return data;
+    }
+
+    // Ejecuta una acción de escritura; si la sesión venció, pide verificar y reintenta una vez
+    async function runVerifiedAction(actionFn) {
+      requireVerifiedVoter(async () => {
+        const res = await actionFn();
+        if (res && res.error === 'unverified') {
+          showToast('Tu sesión venció. Volvé a verificar tu correo.');
+          openVerifyModal(() => actionFn());
+        }
+      });
+    }
+
+    // =====================================================
+    // FLUJO DE VERIFICACIÓN POR CORREO
+    // =====================================================
+    function renderVoterStatus() {
+      const textEl = document.getElementById('voterStatusText');
+      const btn = document.getElementById('openVerifyBtn');
+      if (verifiedSession && verifiedSession.email) {
+        textEl.innerHTML = `Correo verificado: <strong class="text-charcoal">${escapeHtml(verifiedSession.email)}</strong>. Si volvés a votar al mismo jugador, se actualiza y queda solo tu último voto.`;
+        btn.textContent = 'Cambiar correo';
+      } else {
+        textEl.textContent = 'Ingresá y verificá tu correo para votar. Si volvés a votar al mismo jugador, queda solo tu último voto.';
+        btn.textContent = 'Verificar correo';
+      }
+    }
+
+    function openVerifyModal(afterCallback = null) {
+      pendingActionAfterVerify = afterCallback;
+      document.getElementById('verifyStepEmail').classList.remove('hidden');
+      document.getElementById('verifyStepCode').classList.add('hidden');
+      document.getElementById('verifyErrorMsg').classList.add('hidden');
+      document.getElementById('verifyEmailInput').value = verifiedSession ? verifiedSession.email : '';
+      document.getElementById('verifyCodeInput').value = '';
+      document.getElementById('verifyModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('verifyEmailInput').focus(), 50);
+    }
+
+    function closeVerifyModal() {
+      document.getElementById('verifyModal').classList.add('hidden');
+      pendingActionAfterVerify = null;
+    }
+
+    function showVerifyError(msg) {
+      const el = document.getElementById('verifyErrorMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function handleSendCode() {
+      const email = normalizeEmail(document.getElementById('verifyEmailInput').value);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showVerifyError('Ingresá un correo electrónico válido.');
+        return;
+      }
+
+      const btn = document.getElementById('sendCodeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Enviando código...';
+      document.getElementById('verifyErrorMsg').classList.add('hidden');
+
+      try {
+        const res = await postToSheet({ action: 'sendCode', email });
+        if (!res.ok) {
+          showVerifyError(res.error || 'No se pudo enviar el código.');
+        } else {
+          pendingVerifyEmail = email;
+          document.getElementById('verifyEmailTarget').textContent = email;
+          document.getElementById('verifyStepEmail').classList.add('hidden');
+          document.getElementById('verifyStepCode').classList.remove('hidden');
+          document.getElementById('verifyCodeInput').focus();
+          showToast('Código enviado a tu correo.');
+        }
+      } catch (e) {
+        showVerifyError('Error de conexión al enviar el código.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar código de verificación';
+      }
+    }
+
+    async function handleVerifyCode() {
+      const code = document.getElementById('verifyCodeInput').value.trim();
+      if (!/^\d{6}$/.test(code)) {
+        showVerifyError('Ingresá el código numérico de 6 dígitos.');
+        return;
+      }
+
+      const btn = document.getElementById('confirmCodeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Validando...';
+      document.getElementById('verifyErrorMsg').classList.add('hidden');
+
+      try {
+        const res = await postToSheet({ action: 'verifyCode', email: pendingVerifyEmail, code });
+        if (!res.ok) {
+          showVerifyError(res.error || 'Código incorrecto o vencido.');
+        } else {
+          if (!res.voterKey) {
+            showVerifyError('El Apps Script de la Sheet está desactualizado. Pegá la versión nueva de google-apps-script/Code.gs y volvé a implementarlo.');
+            return;
+          }
+          saveSession({ email: res.email, token: res.token, voterKey: res.voterKey });
+          const cb = pendingActionAfterVerify;
+          closeVerifyModal();
+          showToast('Correo verificado correctamente.');
+          if (typeof cb === 'function') cb();
+        }
+      } catch (e) {
+        showVerifyError('Error de conexión al verificar el código.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar código';
+      }
+    }
+
+    function requireVerifiedVoter(callback) {
+      if (verifiedSession && verifiedSession.email && verifiedSession.token && verifiedSession.voterKey) {
+        callback();
+      } else {
+        openVerifyModal(callback);
+      }
+    }
+
+    // =====================================================
+    // VOTACIÓN (DOBLE CLIC PARA POSICIÓN PRINCIPAL)
+    // =====================================================
+    function isMyVote(vote) {
+      if (!verifiedSession || !vote) return false;
+      return Boolean(vote.voterKey) && vote.voterKey === verifiedSession.voterKey;
+    }
+
+    function getCurrentUserVote(player) {
+      if (!verifiedSession || !verifiedSession.email || !player || !Array.isArray(player.votes)) return null;
+      for (let i = player.votes.length - 1; i >= 0; i--) {
+        if (isMyVote(player.votes[i])) return player.votes[i];
+      }
+      return null;
+    }
+
+    function hasCurrentUserVoted(player) {
+      return Boolean(getCurrentUserVote(player));
+    }
+
+    function openVoteModal(playerId, playerName, isNewPlayer = false) {
+      requireVerifiedVoter(() => {
+        const existing = !isNewPlayer ? players.find(p => p.id === playerId) : null;
+        const prevVote = existing ? getCurrentUserVote(existing) : null;
+
+        voteModalState = {
+          playerId,
+          playerName,
+          isNewPlayer,
+          isUpdating: Boolean(prevVote),
+          score: prevVote ? (Number(prevVote.score) || 3) : 3,
+          positions: prevVote && Array.isArray(prevVote.positions) ? [...prevVote.positions] : [],
+          primaryPosition: prevVote ? (prevVote.primaryPosition || (prevVote.positions && prevVote.positions[0]) || null) : null
+        };
+
+        document.getElementById('voteModalPlayerName').textContent = playerName;
+        document.getElementById('submitVoteBtn').textContent = prevVote ? 'Actualizar voto' : 'Guardar voto';
+        renderVoteModalControls();
+        document.getElementById('voteModal').classList.remove('hidden');
+      });
+    }
+
+    function closeVoteModal() {
+      document.getElementById('voteModal').classList.add('hidden');
+    }
+
+    function renderVoteModalControls() {
+      // Botones 1..5
+      const scoreWrap = document.getElementById('voteScoreButtons');
+      scoreWrap.innerHTML = '';
+      for (let s = 1; s <= 5; s++) {
+        const active = voteModalState.score === s;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'py-2.5 rounded-lg bg-charcoal text-white text-sm font-extrabold transition'
+          : 'py-2.5 rounded-lg border border-sand bg-ivory hover:border-charcoal text-charcoal text-sm font-bold transition';
+        btn.textContent = String(s);
+        btn.addEventListener('click', () => {
+          voteModalState.score = s;
+          renderVoteModalControls();
+        });
+        scoreWrap.appendChild(btn);
+      }
+
+      // Botones de posiciones (1er clic: selecciona / 2do clic: Principal / 3er clic: quita)
+      const posWrap = document.getElementById('votePositionButtons');
+      posWrap.innerHTML = '';
+      for (const pos of POSITIONS) {
+        const isSelected = voteModalState.positions.includes(pos);
+        const isPrimary = voteModalState.primaryPosition === pos;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'py-2.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-between ';
+        if (isPrimary) {
+          cls += 'bg-crimson border-crimson text-white';
+        } else if (isSelected) {
+          cls += 'bg-steel border-steel text-white';
+        } else {
+          cls += 'bg-ivory border-sand text-charcoal hover:border-charcoal';
+        }
+        btn.className = cls;
+
+        const badge = isPrimary ? 'PRINCIPAL' : (isSelected ? 'Secundaria' : '');
+        btn.innerHTML = `<span>${pos}</span><span class="text-[10px] uppercase tracking-wider opacity-90">${badge}</span>`;
+
+        btn.addEventListener('click', () => {
+          if (!isSelected) {
+            voteModalState.positions.push(pos);
+            if (!voteModalState.primaryPosition) {
+              voteModalState.primaryPosition = pos;
+            }
+          } else if (!isPrimary) {
+            voteModalState.primaryPosition = pos;
+          } else {
+            voteModalState.positions = voteModalState.positions.filter(p => p !== pos);
+            voteModalState.primaryPosition = voteModalState.positions[0] || null;
+          }
+          renderVoteModalControls();
+        });
+
+        posWrap.appendChild(btn);
+      }
+
+      const hint = document.getElementById('votePrimaryHint');
+      if (voteModalState.positions.length === 0) {
+        hint.textContent = 'Seleccioná al menos una posición.';
+      } else {
+        hint.textContent = `Principal: ${voteModalState.primaryPosition || voteModalState.positions[0]} · Total seleccionadas: ${voteModalState.positions.length}`;
+      }
+    }
+
+    async function handleSubmitVote() {
+      if (voteModalState.positions.length === 0) {
+        showToast('Seleccioná al menos una posición.');
+        return;
+      }
+
+      // Copia del voto: sobrevive al cierre del modal si hay que volver a verificar el correo
+      const pendingVote = {
+        playerId: voteModalState.playerId,
+        isUpdating: voteModalState.isUpdating,
+        positions: [...voteModalState.positions],
+        payload: {
+          action: 'vote',
+          name: voteModalState.playerName,
+          score: Math.round(Number(voteModalState.score)) || 3,
+          positions: voteModalState.positions.join(', '),
+          primaryPosition: voteModalState.primaryPosition || voteModalState.positions[0],
+          timestamp: new Date().toISOString()
+        }
+      };
+      await submitVote(pendingVote);
+    }
+
+    async function submitVote(pendingVote) {
+      const { payload } = pendingVote;
+      const btn = document.getElementById('submitVoteBtn');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        const res = await postToSheet(payload);
+        const session = verifiedSession;
+        if (!res.ok) {
+          if (res.error === 'unverified') {
+            closeVoteModal();
+            showToast('Tu sesión venció. Verificá tu correo y tu voto se envía solo.');
+            openVerifyModal(() => submitVote(pendingVote));
+          } else {
+            showToast(res.error || 'No se pudo guardar el voto.');
+          }
+        } else {
+          // Un solo voto por votante y jugador: se reemplaza cualquier voto propio previo
+          const voteObj = {
+            score: payload.score,
+            positions: [...pendingVote.positions],
+            primaryPosition: payload.primaryPosition,
+            voterKey: session.voterKey
+          };
+          const existing = players.find(p => p.id === pendingVote.playerId);
+          if (existing) {
+            existing.votes = existing.votes.filter(v => !isMyVote(v));
+            existing.votes.push(voteObj);
+            existing.stats = computeStats(existing);
+          } else {
+            const newP = { id: slugify(payload.name), name: payload.name, votes: [voteObj], stats: null };
+            newP.stats = computeStats(newP);
+            players.push(newP);
+          }
+
+          document.getElementById('rosterSearchInput').value = '';
+          closeVoteModal();
+          renderAll();
+          showToast(res.updated || pendingVote.isUpdating
+            ? `Voto actualizado para ${payload.name}.`
+            : `Voto guardado para ${payload.name}.`);
+          setTimeout(() => fetchFromSheet(true, true), 450);
+        }
+      } catch (e) {
+        showToast('Error de red al guardar el voto en la Sheet.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = voteModalState.isUpdating ? 'Actualizar voto' : 'Guardar voto';
+      }
+    }
+
+    // =====================================================
+    // ALTA CON COMPARACIÓN DE SIMILARES Y ELIMINACIÓN
+    // =====================================================
+    function handleAddPlayerClick() {
+      const rawName = document.getElementById('rosterSearchInput').value.trim();
+      if (!rawName) {
+        showToast('Escribí el nombre del jugador.');
+        return;
+      }
+
+      const exact = findPlayerBySlug(rawName);
+      if (exact) {
+        showToast(`${exact.name} ya existe. Abrimos su votación.`);
+        openVoteModal(exact.id, exact.name, false);
+        return;
+      }
+
+      const similars = findSimilarPlayers(rawName);
+      document.getElementById('newPlayerPendingName').textContent = rawName;
+      const box = document.getElementById('similarPlayersBox');
+      const listEl = document.getElementById('similarPlayersList');
+      listEl.innerHTML = '';
+
+      if (similars.length > 0) {
+        box.classList.remove('hidden');
+        for (const sim of similars) {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 bg-white border border-sand rounded-lg px-3 py-2';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-charcoal truncate">${escapeHtml(sim.name)}</p>
+              <p class="text-[11px] text-stone">${sim.stats.primary} · Prom. ${sim.stats.avg.toFixed(2)}</p>
+            </div>
+            <button type="button" class="px-2.5 py-1.5 rounded-md bg-steel hover:bg-steelDark text-white text-[11px] font-bold shrink-0">
+              Es este (Votar)
+            </button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            document.getElementById('newPlayerModal').classList.add('hidden');
+            openVoteModal(sim.id, sim.name, false);
+          });
+          listEl.appendChild(row);
+        }
+      } else {
+        box.classList.add('hidden');
+      }
+
+      document.getElementById('newPlayerModal').classList.remove('hidden');
+    }
+
+    function openDeleteModal(player) {
+      pendingDeleteId = player.id;
+      document.getElementById('deletePlayerName').textContent = player.name;
+      document.getElementById('deletePlayerModal').classList.remove('hidden');
+    }
+
+    function confirmDeletePlayer() {
+      if (!pendingDeleteId) return;
+      document.getElementById('deletePlayerModal').classList.add('hidden');
+      runVerifiedAction(doDeletePlayer);
+    }
+
+    async function doDeletePlayer() {
+      if (!pendingDeleteId) return null;
+      const target = players.find(p => p.id === pendingDeleteId);
+      const btn = document.getElementById('confirmDeletePlayerBtn');
+      btn.disabled = true;
+      btn.textContent = 'Eliminando...';
+
+      try {
+        if (target) {
+          const res = await postToSheet({ action: 'deletePlayer', name: target.name });
+          if (!res.ok) {
+            if (res.error !== 'unverified') showToast(res.error || 'No se pudo eliminar de la Google Sheet.');
+            return res;
+          }
+        }
+        players = players.filter(p => p.id !== pendingDeleteId);
+        selectedOrder = selectedOrder.filter(id => id !== pendingDeleteId);
+        pendingDeleteId = null;
+        document.getElementById('deletePlayerModal').classList.add('hidden');
+        renderAll();
+        if (target) showToast(`${target.name} eliminado de la Google Sheet.`);
+        setTimeout(() => fetchFromSheet(true, true), 450);
+        return { ok: true };
+      } catch (e) {
+        showToast('Error de conexión al eliminar el jugador de la Sheet.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Eliminar';
+      }
+    }
+
+    // =====================================================
+    // ALGORITMO DIRECTOR TÉCNICO (BALANCE + GOLEROS)
+    // =====================================================
+    function computeMatchSplit(totalSelected, perTeam) {
+      const matchSize = perTeam * 2;
+      const matchesCount = Math.floor(totalSelected / matchSize);
+      const teamCount = matchesCount * 2;
+      const playingCount = teamCount * perTeam;
+      const reservesCount = totalSelected - playingCount;
+      return { teamCount, playingCount, reservesCount, matchSize };
+    }
+
+    function buildBalancedTeams(shuffleNoise = 0) {
+      const orderedSelected = selectedOrder
+        .map((id, idx) => {
+          const p = players.find(pl => pl.id === id);
+          return p ? { ...p, orderNum: idx + 1 } : null;
+        })
+        .filter(Boolean);
+
+      const { teamCount, playingCount, matchSize } = computeMatchSplit(orderedSelected.length, selectedFormat);
+      if (teamCount < 2) {
+        showToast(`Para ${selectedFormat} vs ${selectedFormat} los titulares deben ser múltiplo de ${matchSize} (mínimo ${matchSize} convocados).`);
+        return;
+      }
+
+      const activePool = orderedSelected.slice(0, playingCount);
+      const reserves = orderedSelected.slice(playingCount);
+
+      const teams = Array.from({ length: teamCount }, (_, i) => ({
+        index: i,
+        style: TEAM_STYLES[i % TEAM_STYLES.length],
+        players: [],
+        hasGk: false,
+        gkSuggested: false,
+        totalScore: 0,
+        posCount: { Golero: 0, Defensa: 0, Medio: 0, Delantero: 0 }
+      }));
+
+      // 1. Selección de Goleros (principales primero, luego roles secundarios/terciarios/cuartos)
+      const assignedIds = new Set();
+      const primaryGks = activePool
+        .filter(p => p.stats.primary === 'Golero')
+        .sort((a, b) => (b.stats.avg - a.stats.avg) + (Math.random() - 0.5) * shuffleNoise);
+
+      const secondaryGks = activePool
+        .filter(p => p.stats.primary !== 'Golero' && p.stats.gkRankIndex > 0)
+        .sort((a, b) => (a.stats.gkRankIndex - b.stats.gkRankIndex) || (b.stats.avg - a.stats.avg));
+
+      const gkCandidates = [
+        ...primaryGks.map(p => ({ player: p, isSuggested: false })),
+        ...secondaryGks.map(p => ({ player: p, isSuggested: true }))
+      ].slice(0, teamCount);
+
+      gkCandidates.forEach((cand, idx) => {
+        const team = teams[idx];
+        const roleLabel = cand.isSuggested
+          ? `${POS_SHORT[cand.player.stats.primary]} · Sugerido al arco`
+          : 'Golero';
+        team.players.push({
+          ...cand.player,
+          assignedRole: 'Golero',
+          roleLabel,
+          isSuggestedGk: cand.isSuggested
+        });
+        team.hasGk = true;
+        team.gkSuggested = cand.isSuggested;
+        team.totalScore += cand.player.stats.avg;
+        team.posCount.Golero += 1;
+        assignedIds.add(cand.player.id);
+      });
+
+      // 2. Resto de jugadores ordenados de mejor a peor puntaje
+      const outfield = activePool
+        .filter(p => !assignedIds.has(p.id))
+        .sort((a, b) => (b.stats.avg - a.stats.avg) + (Math.random() - 0.5) * shuffleNoise);
+
+      // Asignación voraz equilibrando puntaje total + necesidad de línea (DEF / MED / DEL)
+      for (const player of outfield) {
+        const role = player.stats.primary === 'Golero'
+          ? (player.stats.secondary[0] || 'Defensa')
+          : player.stats.primary;
+
+        let bestTeam = null;
+        let bestCost = Infinity;
+
+        for (const team of teams) {
+          if (team.players.length >= selectedFormat) continue;
+          const projectedScore = team.totalScore + player.stats.avg;
+          const roleCount = team.posCount[role] || 0;
+          // Penaliza desequilibrio de puntaje, saturación de misma línea y diferencia de tamaño
+          const cost = projectedScore * 1.6 + roleCount * 1.35 + team.players.length * 0.4;
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestTeam = team;
+          }
+        }
+
+        if (bestTeam) {
+          bestTeam.players.push({
+            ...player,
+            assignedRole: role,
+            roleLabel: role,
+            isSuggestedGk: false
+          });
+          bestTeam.totalScore += player.stats.avg;
+          bestTeam.posCount[role] = (bestTeam.posCount[role] || 0) + 1;
+        }
+      }
+
+      // 3. Refinamiento por intercambios entre equipos (solo jugadores de campo)
+      function calcImbalance() {
+        const scores = teams.map(t => t.totalScore);
+        const scoreSpread = Math.max(...scores) - Math.min(...scores);
+        let linePenalty = 0;
+        for (const line of ['Defensa', 'Medio', 'Delantero']) {
+          const counts = teams.map(t => t.posCount[line]);
+          linePenalty += (Math.max(...counts) - Math.min(...counts)) * 0.45;
+        }
+        return scoreSpread + linePenalty;
+      }
+
+      for (let iter = 0; iter < 80; iter++) {
+        let improved = false;
+        const currentLoss = calcImbalance();
+
+        for (let i = 0; i < teams.length; i++) {
+          for (let j = i + 1; j < teams.length; j++) {
+            const tA = teams[i];
+            const tB = teams[j];
+            for (let a = 0; a < tA.players.length; a++) {
+              const pA = tA.players[a];
+              if (pA.assignedRole === 'Golero') continue;
+              for (let b = 0; b < tB.players.length; b++) {
+                const pB = tB.players[b];
+                if (pB.assignedRole === 'Golero') continue;
+
+                // Probar intercambio
+                tA.players[a] = pB;
+                tB.players[b] = pA;
+                tA.totalScore += pB.stats.avg - pA.stats.avg;
+                tB.totalScore += pA.stats.avg - pB.stats.avg;
+                tA.posCount[pA.assignedRole]--;
+                tA.posCount[pB.assignedRole]++;
+                tB.posCount[pB.assignedRole]--;
+                tB.posCount[pA.assignedRole]++;
+
+                if (calcImbalance() + 0.001 < currentLoss) {
+                  improved = true;
+                  break;
+                } else {
+                  // Revertir
+                  tA.players[a] = pA;
+                  tB.players[b] = pB;
+                  tA.totalScore += pA.stats.avg - pB.stats.avg;
+                  tB.totalScore += pB.stats.avg - pA.stats.avg;
+                  tA.posCount[pB.assignedRole]--;
+                  tA.posCount[pA.assignedRole]++;
+                  tB.posCount[pA.assignedRole]--;
+                  tB.posCount[pB.assignedRole]++;
+                }
+              }
+              if (improved) break;
+            }
+          }
+        }
+        if (!improved) break;
+      }
+
+      // Ordenar internamente cada equipo: Golero primero, luego DEF, MED, DEL
+      const roleOrder = { Golero: 0, Defensa: 1, Medio: 2, Delantero: 3 };
+      for (const team of teams) {
+        team.players.sort((a, b) => (roleOrder[a.assignedRole] - roleOrder[b.assignedRole]) || (b.stats.avg - a.stats.avg));
+      }
+
+      lastMatchResult = {
+        format: selectedFormat,
+        teams,
+        reserves
+      };
+
+      renderMatchResults();
+    }
+
+    // =====================================================
+    // TEXTO Y PLACA WHATSAPP (CON 🧤 PARA GOLERO, SIN SLOGAN)
+    // =====================================================
+    function buildWhatsappText() {
+      if (!lastMatchResult) return '';
+      const { format, teams, reserves } = lastMatchResult;
+      const lines = [`EXPATRIATE MONTEVIDEO - F${format}`, ''];
+
+      for (let i = 0; i < teams.length; i += 2) {
+        const canchaNum = Math.floor(i / 2) + 1;
+        lines.push(`*CANCHA ${canchaNum}*`);
+        const pair = teams.slice(i, i + 2);
+        pair.forEach((team, idx) => {
+          lines.push(`*${team.style.name}*`);
+          team.players.forEach(p => {
+            const gkMark = p.assignedRole === 'Golero' ? ' 🧤' : '';
+            lines.push(`${p.orderNum}. ${p.name}${gkMark}`);
+          });
+          if (idx === 0 && pair.length > 1) lines.push('VS');
+        });
+        lines.push('');
+      }
+
+      if (reserves.length > 0) {
+        lines.push('*RESERVAS*');
+        lines.push(reserves.map((r, i) => `R${i + 1} ${r.name}`).join(' | '));
+      }
+
+      return lines.join('\n').trim();
+    }
+
+    function drawBrushBanner(ctx, x, y, w, h, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + 12, y);
+      ctx.lineTo(x + w - 8, y - 3);
+      ctx.lineTo(x + w + 4, y + h * 0.25);
+      ctx.lineTo(x + w - 6, y + h * 0.55);
+      ctx.lineTo(x + w + 2, y + h);
+      ctx.lineTo(x + 8, y + h + 2);
+      ctx.lineTo(x - 6, y + h * 0.7);
+      ctx.lineTo(x + 4, y + h * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPosterCrest(ctx, cx, cy, scale) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      // Escudo base
+      ctx.beginPath();
+      ctx.moveTo(0, -68);
+      ctx.lineTo(56, -50);
+      ctx.lineTo(56, 2);
+      ctx.quadraticCurveTo(56, 46, 0, 66);
+      ctx.quadraticCurveTo(-56, 46, -56, 2);
+      ctx.lineTo(-56, -50);
+      ctx.closePath();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#D4AF37';
+      ctx.stroke();
+
+      // Franja roja superior
+      ctx.beginPath();
+      ctx.moveTo(-45, -42);
+      ctx.lineTo(0, -56);
+      ctx.lineTo(45, -42);
+      ctx.lineTo(45, -31);
+      ctx.lineTo(-45, -31);
+      ctx.closePath();
+      ctx.fillStyle = '#B81620';
+      ctx.fill();
+
+      // Textos del escudo
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#C99E34';
+      ctx.font = '800 13px Inter, sans-serif';
+      ctx.fillText('EXPATRIATE', 0, -13);
+
+      ctx.fillStyle = '#1D74D6';
+      ctx.font = '900 15px Inter, sans-serif';
+      ctx.fillText('MONTEVIDEO', 0, 7);
+
+      ctx.fillStyle = '#141518';
+      ctx.font = '700 6.5px Inter, sans-serif';
+      ctx.fillText('SPORTS & SOCIAL CLUB', 0, 19);
+
+      // Base negra inferior
+      ctx.beginPath();
+      ctx.moveTo(-40, 26);
+      ctx.lineTo(40, 26);
+      ctx.quadraticCurveTo(32, 46, 0, 56);
+      ctx.quadraticCurveTo(-32, 46, -40, 26);
+      ctx.closePath();
+      ctx.fillStyle = '#141518';
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function renderPosterCanvas() {
+      if (!lastMatchResult) return;
+      const canvas = document.getElementById('posterCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const horario = document.getElementById('posterTimeInput').value.trim() || '20 HS';
+      const precio = document.getElementById('posterPriceInput').value.trim() || '$ 350';
+      const aviso = document.getElementById('posterNoticeInput').value.trim();
+      const showPos = document.getElementById('posterShowPosCheckbox').checked;
+
+      // Fondo nocturno de estadio
+      const bgGrad = ctx.createRadialGradient(W / 2, H * 0.28, 80, W / 2, H * 0.5, W * 0.85);
+      bgGrad.addColorStop(0, '#1D222B');
+      bgGrad.addColorStop(0.55, '#0F1217');
+      bgGrad.addColorStop(1, '#08090C');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Focos de estadio (izquierda y derecha)
+      [110, W - 110].forEach(lx => {
+        const glow = ctx.createRadialGradient(lx, 120, 10, lx, 120, 230);
+        glow.addColorStop(0, 'rgba(255,255,255,0.28)');
+        glow.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(lx - 230, 0, 460, 350);
+      });
+
+      // Césped sutil en la base
+      const grassGrad = ctx.createLinearGradient(0, H - 150, 0, H);
+      grassGrad.addColorStop(0, 'rgba(24, 58, 22, 0)');
+      grassGrad.addColorStop(1, 'rgba(34, 82, 28, 0.72)');
+      ctx.fillStyle = grassGrad;
+      ctx.fillRect(0, H - 150, W, 150);
+
+      // Escudo central superior
+      drawPosterCrest(ctx, W / 2, 138, 1.65);
+
+      // F7 izquierda
+      ctx.save();
+      ctx.translate(220, 225);
+      ctx.rotate(-0.12);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'italic 900 112px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`F${lastMatchResult.format}`, 0, 0);
+      ctx.restore();
+
+      // Horario y precio derecha
+      ctx.save();
+      ctx.translate(W - 220, 195);
+      ctx.rotate(-0.06);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'italic 900 68px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(horario, 0, 0);
+      drawBrushBanner(ctx, -145, 22, 290, 64, '#E8B931');
+      ctx.fillStyle = '#111111';
+      ctx.font = 'italic 900 48px Inter, sans-serif';
+      ctx.fillText(precio, 0, 70);
+      ctx.restore();
+
+      // Franja de aviso de pago
+      if (aviso) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(aviso, W / 2, 338);
+      }
+
+      // Canchas y equipos (máximo 2 columnas principales)
+      const teams = lastMatchResult.teams;
+      const colCount = teams.length > 2 ? 2 : 1;
+      const colCenters = colCount === 2 ? [275, W - 275] : [W / 2];
+
+      if (colCount === 2) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(W / 2, 375);
+        ctx.lineTo(W / 2, 1110);
+        ctx.stroke();
+      }
+
+      const maxCols = Math.min(2, Math.ceil(teams.length / 2));
+      for (let c = 0; c < maxCols; c++) {
+        const cx = colCenters[c];
+        const t1 = teams[c * 2];
+        const t2 = teams[c * 2 + 1];
+
+        // Banner CANCHA
+        drawBrushBanner(ctx, cx - 185, 372, 370, 50, '#E8B931');
+        ctx.fillStyle = '#111111';
+        ctx.font = 'italic 900 34px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`CANCHA ${c + 1}`, cx, 409);
+
+        let y = 438;
+        [t1, t2].forEach((team, tIdx) => {
+          if (!team) return;
+
+          // Banner equipo
+          drawBrushBanner(ctx, cx - 195, y, 390, 50, team.style.bannerBg);
+          if (team.style.bannerBg === '#141518') {
+            ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(cx - 190, y + 3, 380, 44);
+          }
+          ctx.fillStyle = team.style.bannerText;
+          ctx.font = 'italic 900 31px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(team.style.name, cx, y + 36);
+          y += 82;
+
+          // Lista de jugadores
+          const rowStep = team.players.length > 8 ? 30 : 35;
+          team.players.forEach(p => {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#E8B931';
+            ctx.font = '800 25px Inter, sans-serif';
+            ctx.fillText(`${p.orderNum}.`, cx - 108, y);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '700 25px Inter, sans-serif';
+            const gkIcon = p.assignedRole === 'Golero' ? ' 🧤' : '';
+            const posTxt = showPos && p.assignedRole !== 'Golero' ? ` (${POS_SHORT[p.assignedRole]})` : '';
+            ctx.fillText(`${p.name}${gkIcon}${posTxt}`, cx - 88, y);
+            y += rowStep;
+          });
+
+          if (tIdx === 0 && t2) {
+            y += 6;
+            drawBrushBanner(ctx, cx - 80, y - 22, 160, 42, '#FFFFFF');
+            ctx.fillStyle = '#111111';
+            ctx.font = 'italic 900 32px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('VS', cx, y + 10);
+            y += 38;
+          }
+        });
+      }
+
+      // Caja de RESERVAS
+      if (lastMatchResult.reserves.length > 0) {
+        const rx = 215, ry = 1155, rw = W - 430, rh = 110;
+        ctx.strokeStyle = '#E8B931';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = 'rgba(12, 14, 18, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        drawBrushBanner(ctx, W / 2 - 140, ry - 26, 280, 44, '#E8B931');
+        ctx.fillStyle = '#111111';
+        ctx.font = 'italic 900 30px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('RESERVAS', W / 2, ry + 7);
+
+        const resStr = lastMatchResult.reserves.map((r, i) => `R${i + 1} ${r.name}`).join('  |  ');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 26px Inter, sans-serif';
+        ctx.fillText(resStr, W / 2, ry + 70, rw - 40);
+      }
+
+      // Pelota minimalista inferior izquierda
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(82, H - 62, 118, 0, Math.PI * 2);
+      ctx.fillStyle = '#E9E9E9';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#222222';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(76, H - 66, 36, 0, Math.PI * 2);
+      ctx.fillStyle = '#1E1E1E';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    async function sharePosterImage() {
+      const canvas = document.getElementById('posterCanvas');
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `expatriate-f${lastMatchResult.format}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `Expatriate Montevideo F${lastMatchResult.format}`
+            });
+            return;
+          } catch (e) {}
+        }
+        downloadPosterImage();
+      }, 'image/png');
+    }
+
+    function downloadPosterImage() {
+      const canvas = document.getElementById('posterCanvas');
+      const link = document.createElement('a');
+      link.download = `expatriate-f${lastMatchResult ? lastMatchResult.format : selectedFormat}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // =====================================================
+    // RENDERIZADO DE INTERFAZ
+    // =====================================================
+    function renderFormatButtons() {
+      const wrap = document.getElementById('formatButtons');
+      wrap.innerHTML = '';
+      for (const fmt of FORMAT_OPTIONS) {
+        const active = selectedFormat === fmt;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'py-2 rounded-lg bg-crimson text-white text-xs font-extrabold transition'
+          : 'py-2 rounded-lg border border-sand bg-ivory hover:border-charcoal text-charcoal text-xs font-bold transition';
+        btn.textContent = `${fmt} vs ${fmt}`;
+        btn.addEventListener('click', () => {
+          selectedFormat = fmt;
+          lastMatchResult = null;
+          renderFormatButtons();
+          renderMatchSelection();
+          renderMatchResults();
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function renderMatchSelection() {
+      const filter = normalizeText(document.getElementById('matchFilterInput').value);
+      const grid = document.getElementById('matchPlayersGrid');
+      grid.innerHTML = '';
+
+      const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+      const filtered = filter
+        ? sorted
+            .map(p => ({ player: p, score: scoreNameSimilarity(filter, p.name) }))
+            .filter(item => item.score > 0)
+            .sort((a, b) => (b.score - a.score) || a.player.name.localeCompare(b.player.name, 'es'))
+            .map(item => item.player)
+        : sorted;
+
+      document.getElementById('selectedCountLabel').textContent = String(selectedOrder.length);
+      document.getElementById('totalPlayersMatchLabel').textContent = String(players.length);
+
+      const { teamCount, reservesCount, matchSize } = computeMatchSplit(selectedOrder.length, selectedFormat);
+      const ind = document.getElementById('teamsIndicator');
+      const hint = document.getElementById('matchSummaryHint');
+      const buildBtn = document.getElementById('buildTeamsBtn');
+
+      if (teamCount >= 2) {
+        const resTxt = reservesCount > 0 ? ` + ${reservesCount} reserva${reservesCount > 1 ? 's' : ''}` : '';
+        ind.textContent = `${teamCount} equipos de ${selectedFormat}${resTxt}`;
+        hint.textContent = `Listo para armar ${teamCount} equipos equilibrados (${teamCount * selectedFormat} titulares, múltiplo de ${matchSize}${resTxt}).`;
+        buildBtn.disabled = false;
+      } else {
+        const faltan = Math.max(0, matchSize - selectedOrder.length);
+        ind.textContent = `${selectedOrder.length} seleccionados`;
+        hint.textContent = `Para ${selectedFormat} vs ${selectedFormat} los titulares deben ser múltiplo de ${matchSize} (faltan ${faltan} jugador${faltan === 1 ? '' : 'es'}).`;
+        buildBtn.disabled = true;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p class="col-span-full text-xs text-stone py-6 text-center">No hay jugadores para mostrar.</p>';
+        return;
+      }
+
+      for (const p of filtered) {
+        const orderIdx = selectedOrder.indexOf(p.id);
+        const isSelected = orderIdx !== -1;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = isSelected
+          ? 'text-left p-3 rounded-xl border-2 border-crimson bg-crimson/5 transition flex items-center justify-between gap-2'
+          : 'text-left p-3 rounded-xl border border-sand bg-white hover:border-charcoal transition flex items-center justify-between gap-2';
+
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              ${isSelected ? `<span class="px-1.5 py-0.5 rounded bg-crimson text-white text-[10px] font-extrabold">#${orderIdx + 1}</span>` : ''}
+              <span class="text-xs font-bold text-charcoal truncate">${escapeHtml(p.name)}</span>
+            </div>
+            <p class="text-[11px] text-stone mt-0.5 truncate">
+              <span class="font-semibold text-steel">${p.stats.primary}</span>${p.stats.secondary.length ? ' · ' + p.stats.secondary.map(s => POS_SHORT[s]).join(', ') : ''}
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-xs font-extrabold text-gold">${p.stats.avg.toFixed(2)}</p>
+            <p class="text-[10px] font-bold uppercase ${isSelected ? 'text-crimson' : 'text-stone'}">${isSelected ? 'Convocado' : 'Sumar'}</p>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          const idx = selectedOrder.indexOf(p.id);
+          if (idx === -1) selectedOrder.push(p.id);
+          else selectedOrder.splice(idx, 1);
+          renderMatchSelection();
+        });
+
+        grid.appendChild(card);
+      }
+    }
+
+    function renderMatchResults() {
+      const container = document.getElementById('resultsContainer');
+      if (!lastMatchResult) {
+        container.classList.add('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+
+      const { teams, reserves } = lastMatchResult;
+      const totals = teams.map(t => t.totalScore);
+      const diff = (Math.max(...totals) - Math.min(...totals)).toFixed(2);
+      document.getElementById('balanceMetrics').textContent = `Diferencia máxima entre equipos: ${diff} pts.`;
+
+      const grid = document.getElementById('teamsGrid');
+      grid.innerHTML = '';
+
+      teams.forEach((team, idx) => {
+        const cancha = Math.floor(idx / 2) + 1;
+        const avg = (team.totalScore / team.players.length).toFixed(2);
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl border border-sand overflow-hidden';
+
+        const rowsHtml = team.players.map(p => `
+          <div class="flex items-center justify-between py-2 px-3.5 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[11px] font-extrabold text-gold w-6">#${p.orderNum}</span>
+              <div class="min-w-0">
+                <p class="font-bold text-charcoal truncate">${escapeHtml(p.name)}</p>
+                <p class="text-[11px] ${p.isSuggestedGk ? 'text-crimson font-semibold' : 'text-stone'}">${escapeHtml(p.roleLabel)}</p>
+              </div>
+            </div>
+            <span class="font-extrabold text-charcoal shrink-0">${p.stats.avg.toFixed(2)}</span>
+          </div>
+        `).join('');
+
+        card.innerHTML = `
+          <div class="px-3.5 py-2.5 border-b border-sand flex items-center justify-between gap-2 bg-ivory">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone">Cancha ${cancha}</span>
+              <h3 class="text-xs font-extrabold text-charcoal">${team.style.name}</h3>
+            </div>
+            <div class="text-right">
+              <p class="text-xs font-extrabold text-charcoal">${team.totalScore.toFixed(2)} pts</p>
+              <p class="text-[10px] text-stone">Prom. ${avg}</p>
+            </div>
+          </div>
+          <div class="px-3.5 py-1.5 bg-white border-b border-sand/60 flex items-center justify-between text-[10px] font-bold text-stone">
+            <span>ARQ ${team.posCount.Golero} · DEF ${team.posCount.Defensa} · MED ${team.posCount.Medio} · DEL ${team.posCount.Delantero}</span>
+            ${!team.hasGk ? '<span class="text-crimson uppercase">Sin golero fijo</span>' : ''}
+          </div>
+          <div class="divide-y divide-sand/60">${rowsHtml}</div>
+        `;
+        grid.appendChild(card);
+      });
+
+      const resCard = document.getElementById('reservesCard');
+      const resList = document.getElementById('reservesList');
+      if (reserves.length > 0) {
+        resCard.classList.remove('hidden');
+        resList.innerHTML = reserves.map((r, i) => `
+          <span class="px-3 py-1.5 rounded-lg bg-ivory border border-sand text-xs font-bold text-charcoal">
+            R${i + 1} · ${escapeHtml(r.name)}
+          </span>
+        `).join('');
+      } else {
+        resCard.classList.add('hidden');
+      }
+    }
+
+    function renderRoster() {
+      const query = normalizeText(document.getElementById('rosterSearchInput').value);
+      const notice = document.getElementById('exactMatchNotice');
+      const liveBox = document.getElementById('liveSimilarBox');
+      const list = document.getElementById('rosterList');
+      list.innerHTML = '';
+
+      document.getElementById('rosterCountLabel').textContent = String(players.length);
+
+      const exact = query ? findPlayerBySlug(query) : null;
+      if (exact) {
+        notice.textContent = `${exact.name} ya está registrado en el plantel. Tocá "Votar" en su fila para sumar tu voto.`;
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
+
+      // Mostrar coincidencias amplias en vivo mientras escribe
+      const liveMatches = query ? findSimilarPlayers(query, 6) : [];
+      if (query && liveMatches.length > 0) {
+        liveBox.innerHTML = `<p class="text-[11px] font-bold text-stone uppercase tracking-wider">Opciones parecidas encontradas (${liveMatches.length})</p>`;
+        const chipsWrap = document.createElement('div');
+        chipsWrap.className = 'flex flex-wrap gap-1.5';
+        for (const m of liveMatches) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-white border border-sand hover:border-steel text-xs font-bold text-charcoal transition flex items-center gap-1.5';
+          btn.innerHTML = `<span>${escapeHtml(m.name)}</span><span class="text-[10px] font-semibold text-steel">Votar</span>`;
+          btn.addEventListener('click', () => openVoteModal(m.id, m.name, false));
+          chipsWrap.appendChild(btn);
+        }
+        liveBox.appendChild(chipsWrap);
+        liveBox.classList.remove('hidden');
+      } else {
+        liveBox.innerHTML = '';
+        liveBox.classList.add('hidden');
+      }
+
+      // Siempre mostrar la lista completa ordenada por promedio
+      const sorted = [...players].sort((a, b) => (b.stats.avg - a.stats.avg) || a.name.localeCompare(b.name, 'es'));
+
+      if (sorted.length === 0) {
+        list.innerHTML = '<p class="text-xs text-stone py-6 text-center">Todavía no hay jugadores cargados.</p>';
+        return;
+      }
+
+      for (const p of sorted) {
+        const isMatch = query && scoreNameSimilarity(query, p.name) > 0;
+        const alreadyVoted = hasCurrentUserVoted(p);
+        const secTxt = p.stats.secondary.length
+          ? ' · ' + p.stats.secondary.map(s => `${s} (${p.stats.posCounts[s]})`).join(', ')
+          : '';
+
+        const row = document.createElement('div');
+        row.className = `py-3 px-2 flex items-center justify-between gap-3 transition rounded-lg ${isMatch ? 'bg-ivory' : ''}`;
+        row.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-charcoal truncate">${escapeHtml(p.name)}</p>
+            <p class="text-xs text-stone truncate">
+              <span class="font-semibold text-steel">${p.stats.primary}</span>${escapeHtml(secTxt)} | ${p.stats.voteCount} voto${p.stats.voteCount === 1 ? '' : 's'}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="text-right mr-1">
+              <p class="text-sm font-extrabold text-gold leading-tight">${p.stats.avg.toFixed(2)}</p>
+              <p class="text-[9px] font-bold uppercase text-stone">Prom.</p>
+            </div>
+            <button type="button" data-vote-id="${escapeHtml(p.id)}"
+              class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ${alreadyVoted ? 'border-steel bg-white text-steel hover:bg-steel hover:text-white' : 'border-sand bg-ivory hover:border-charcoal text-charcoal'}">
+              ${alreadyVoted ? 'Editar voto' : 'Votar'}
+            </button>
+            <button type="button" data-delete-id="${escapeHtml(p.id)}"
+              class="px-2.5 py-1.5 rounded-lg border border-sand bg-white hover:border-crimson text-stone hover:text-crimson text-xs font-bold transition">
+              Eliminar
+            </button>
+          </div>
+        `;
+
+        row.querySelector('[data-vote-id]').addEventListener('click', () => {
+          openVoteModal(p.id, p.name, false);
+        });
+        row.querySelector('[data-delete-id]').addEventListener('click', () => {
+          openDeleteModal(p);
+        });
+
+        list.appendChild(row);
+      }
+    }
+
+    function renderDataTable() {
+      const tbody = document.getElementById('dataTableBody');
+      tbody.innerHTML = '';
+
+      const sorted = [...players].sort((a, b) => (b.stats.avg - a.stats.avg) || a.name.localeCompare(b.name, 'es'));
+      if (sorted.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="py-6 text-center text-stone">Sin jugadores guardados todavía.</td></tr>';
+        return;
+      }
+
+      sorted.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-ivory/60';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-bold text-stone">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-bold text-charcoal whitespace-nowrap">${escapeHtml(p.name)}</td>
+          <td class="py-2.5 px-3 text-right font-extrabold text-gold">${p.stats.avg.toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right text-stone">${p.stats.voteCount}</td>
+          <td class="py-2.5 px-3 font-semibold text-steel">${p.stats.primary}</td>
+          <td class="py-2.5 px-3 text-stone">${p.stats.secondary.join(', ') || '-'}</td>
+          <td class="py-2.5 px-2 text-center">${p.stats.posCounts.Golero}</td>
+          <td class="py-2.5 px-2 text-center">${p.stats.posCounts.Defensa}</td>
+          <td class="py-2.5 px-2 text-center">${p.stats.posCounts.Medio}</td>
+          <td class="py-2.5 px-2 text-center">${p.stats.posCounts.Delantero}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAll() {
+      renderFormatButtons();
+      renderMatchSelection();
+      renderRoster();
+      renderDataTable();
+      renderVoterStatus();
+    }
+
+    // =====================================================
+    // DATOS DE PRUEBA (31 JUGADORES CON 3 ARQ + 1 SECUNDARIO)
+    // =====================================================
+    function loadSeed31Players() {
+      runVerifiedAction(doLoadSeed31Players);
+    }
+
+    async function doLoadSeed31Players() {
+      const sample = [
+        { name: 'Charlie', score: 4.5, pos: ['Golero'], prim: 'Golero' },
+        { name: 'Pollo', score: 4.2, pos: ['Golero'], prim: 'Golero' },
+        { name: 'Edmundo', score: 4.1, pos: ['Golero'], prim: 'Golero' },
+        { name: 'Fabo', score: 4.0, pos: ['Defensa', 'Golero'], prim: 'Defensa' },
+        { name: 'Santi V', score: 4.6, pos: ['Delantero', 'Medio'], prim: 'Delantero' },
+        { name: 'Diego C', score: 4.3, pos: ['Defensa'], prim: 'Defensa' },
+        { name: 'Hitesh', score: 3.7, pos: ['Medio'], prim: 'Medio' },
+        { name: 'George', score: 3.9, pos: ['Defensa', 'Medio'], prim: 'Defensa' },
+        { name: 'Adelio', score: 4.1, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Diegui', score: 3.6, pos: ['Delantero'], prim: 'Delantero' },
+        { name: 'Gaston', score: 4.4, pos: ['Medio', 'Delantero'], prim: 'Medio' },
+        { name: 'Martín', score: 4.0, pos: ['Defensa'], prim: 'Defensa' },
+        { name: 'Diego S', score: 3.8, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Alberto', score: 3.5, pos: ['Defensa'], prim: 'Defensa' },
+        { name: 'Ariel', score: 4.2, pos: ['Delantero'], prim: 'Delantero' },
+        { name: 'Nestor', score: 3.9, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Yash', score: 3.4, pos: ['Delantero'], prim: 'Delantero' },
+        { name: 'Martín Lee', score: 4.3, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Jhon', score: 4.1, pos: ['Defensa'], prim: 'Defensa' },
+        { name: 'Alva', score: 3.8, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Amar', score: 3.6, pos: ['Delantero'], prim: 'Delantero' },
+        { name: 'Alexis', score: 4.2, pos: ['Defensa', 'Medio'], prim: 'Defensa' },
+        { name: 'Rodri p', score: 4.0, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Joswell', score: 3.7, pos: ['Delantero'], prim: 'Delantero' },
+        { name: 'Junior', score: 4.5, pos: ['Delantero'], prim: 'Delantero' },
+        { name: 'Harold', score: 3.9, pos: ['Defensa'], prim: 'Defensa' },
+        { name: 'Andy Jr', score: 3.5, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Karan', score: 3.6, pos: ['Defensa'], prim: 'Defensa' },
+        { name: 'Mati', score: 3.8, pos: ['Medio'], prim: 'Medio' },
+        { name: 'Rafa d', score: 3.9, pos: ['Delantero'], prim: 'Delantero' },
+        { name: 'Tomy', score: 3.7, pos: ['Defensa'], prim: 'Defensa' }
+      ];
+
+      const btn = document.getElementById('seedFromDataBtn');
+      btn.disabled = true;
+      btn.textContent = 'Guardando en Sheet...';
+
+      try {
+        const res = await postToSheet({
+          action: 'seed',
+          players: sample.map(s => ({
+            name: s.name,
+            score: s.score,
+            positions: s.pos.join(', '),
+            primaryPosition: s.prim
+          }))
+        });
+        if (!res.ok) {
+          if (res.error !== 'unverified') showToast(res.error || 'No se pudieron guardar los jugadores en la Sheet.');
+          return res;
+        }
+        await fetchFromSheet(true, true);
+        selectedOrder = players.map(p => p.id);
+        renderAll();
+        showToast(res.added === 0
+          ? 'Los jugadores de prueba ya estaban en la Google Sheet.'
+          : `${res.added || sample.length} jugadores guardados en la Google Sheet.`);
+        return res;
+      } catch (e) {
+        showToast('Error de conexión al guardar los jugadores de prueba en la Sheet.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Cargar 31 de prueba';
+      }
+    }
+
+    // =====================================================
+    // NAVEGACIÓN Y EVENTOS
+    // =====================================================
+    function switchTab(tab) {
+      const sections = { match: 'sectionMatch', vote: 'sectionVote', data: 'sectionData' };
+      const buttons = { match: 'tabMatchBtn', vote: 'tabVoteBtn', data: 'tabDataBtn' };
+      Object.keys(sections).forEach(key => {
+        document.getElementById(sections[key]).classList.toggle('hidden', key !== tab);
+        const btn = document.getElementById(buttons[key]);
+        btn.className = key === tab
+          ? 'tab-active py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition'
+          : 'tab-inactive py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition';
+      });
+      // Traer siempre la lista actualizada desde la Google Sheet al abrir cada menú
+      fetchFromSheet(true);
+    }
+
+    document.getElementById('tabMatchBtn').addEventListener('click', () => switchTab('match'));
+    document.getElementById('tabVoteBtn').addEventListener('click', () => switchTab('vote'));
+    document.getElementById('tabDataBtn').addEventListener('click', () => switchTab('data'));
+
+    // Sección Armar Equipos
+    document.getElementById('matchFilterInput').addEventListener('input', renderMatchSelection);
+    document.getElementById('selectAllBtn').addEventListener('click', () => {
+      selectedOrder = players.map(p => p.id);
+      renderMatchSelection();
+    });
+    document.getElementById('clearSelectionBtn').addEventListener('click', () => {
+      selectedOrder = [];
+      lastMatchResult = null;
+      renderMatchSelection();
+      renderMatchResults();
+    });
+    document.getElementById('buildTeamsBtn').addEventListener('click', () => buildBalancedTeams(0));
+    document.getElementById('reshuffleBtn').addEventListener('click', () => buildBalancedTeams(0.55));
+    document.getElementById('copyWhatsappTextBtn').addEventListener('click', () => {
+      const txt = buildWhatsappText();
+      if (txt) copyTextFallback(txt);
+    });
+
+    // Placa WhatsApp
+    document.getElementById('openPosterModalBtn').addEventListener('click', () => {
+      if (!lastMatchResult) return;
+      document.getElementById('posterModal').classList.remove('hidden');
+      renderPosterCanvas();
+    });
+    document.getElementById('closePosterModalBtn').addEventListener('click', () => {
+      document.getElementById('posterModal').classList.add('hidden');
+    });
+    ['posterTimeInput', 'posterPriceInput', 'posterNoticeInput', 'posterShowPosCheckbox'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderPosterCanvas);
+      document.getElementById(id).addEventListener('change', renderPosterCanvas);
+    });
+    document.getElementById('sharePosterBtn').addEventListener('click', sharePosterImage);
+    document.getElementById('downloadPosterBtn').addEventListener('click', downloadPosterImage);
+
+    // Sección Votar y Plantel
+    document.getElementById('openVerifyBtn').addEventListener('click', () => openVerifyModal(null));
+    document.getElementById('closeVerifyModalBtn').addEventListener('click', closeVerifyModal);
+    document.getElementById('sendCodeBtn').addEventListener('click', handleSendCode);
+    document.getElementById('confirmCodeBtn').addEventListener('click', handleVerifyCode);
+    document.getElementById('backToEmailBtn').addEventListener('click', () => {
+      document.getElementById('verifyStepCode').classList.add('hidden');
+      document.getElementById('verifyStepEmail').classList.remove('hidden');
+      document.getElementById('verifyErrorMsg').classList.add('hidden');
+    });
+
+    document.getElementById('rosterSearchInput').addEventListener('input', renderRoster);
+    document.getElementById('addPlayerBtn').addEventListener('click', handleAddPlayerClick);
+
+    document.getElementById('closeVoteModalBtn').addEventListener('click', closeVoteModal);
+    document.getElementById('cancelVoteBtn').addEventListener('click', closeVoteModal);
+    document.getElementById('submitVoteBtn').addEventListener('click', handleSubmitVote);
+
+    document.getElementById('closeNewPlayerModalBtn').addEventListener('click', () => {
+      document.getElementById('newPlayerModal').classList.add('hidden');
+    });
+    document.getElementById('cancelNewPlayerBtn').addEventListener('click', () => {
+      document.getElementById('newPlayerModal').classList.add('hidden');
+    });
+    document.getElementById('confirmNewPlayerBtn').addEventListener('click', () => {
+      const name = document.getElementById('rosterSearchInput').value.trim();
+      document.getElementById('newPlayerModal').classList.add('hidden');
+      if (!name) return;
+      const existing = findPlayerBySlug(name);
+      if (existing) openVoteModal(existing.id, existing.name, false);
+      else openVoteModal(slugify(name), name, true);
+    });
+
+    document.getElementById('cancelDeletePlayerBtn').addEventListener('click', () => {
+      pendingDeleteId = null;
+      document.getElementById('deletePlayerModal').classList.add('hidden');
+    });
+    document.getElementById('confirmDeletePlayerBtn').addEventListener('click', confirmDeletePlayer);
+
+    // Sección Datos / Sheet
+    document.getElementById('syncSheetNowBtn').addEventListener('click', () => fetchFromSheet(false, true));
+    document.getElementById('seedFromDataBtn').addEventListener('click', loadSeed31Players);
+
+    // Inicio
+    renderAll();
+    fetchFromSheet(true, true);
+  </script>
+</body>
+</html>
