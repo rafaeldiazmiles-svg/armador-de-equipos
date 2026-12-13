@@ -157,6 +157,15 @@
         <input id="matchFilterInput" type="text" placeholder="Filtrar jugador por nombre..."
           class="w-full px-3.5 py-2.5 rounded-lg border border-sand bg-ivory/60 text-sm focus:outline-none focus:border-steel focus:bg-white transition" />
 
+        <div id="whatsappPasteBlock" class="space-y-2">
+          <label for="whatsappPasteInput" class="block text-xs font-extrabold uppercase tracking-wider text-charcoal">Pegar lista de WhatsApp</label>
+          <textarea id="whatsappPasteInput" rows="8" spellcheck="false" autocomplete="off"
+            placeholder="Footy lunes 20hs&#10;1. Pollo&#10;2. Martín Lee&#10;R1 Vale"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-sand bg-ivory/60 text-sm focus:outline-none focus:border-steel focus:bg-white transition resize-y"></textarea>
+          <p class="text-xs text-stone">Pegá la lista del grupo. Quien ya esté convocado o de reserva se mantiene. Si no está en el plantel, corregí la línea.</p>
+          <div id="whatsappPasteReview" class="hidden space-y-1.5"></div>
+        </div>
+
         <div id="matchPlayersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
           <!-- Tarjetas de jugadores generadas por JS -->
         </div>
@@ -250,7 +259,6 @@
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-charcoal">
             Plantel registrado (<span id="rosterCountLabel">0</span>)
           </h2>
-          <span class="text-[11px] font-medium text-stone">Ordenado por promedio</span>
         </div>
 
         <div id="rosterList" class="divide-y divide-sand/80">
@@ -426,7 +434,7 @@
         </button>
         <button id="confirmNewPlayerBtn" type="button"
           class="px-4 py-2 rounded-lg bg-crimson hover:bg-crimsonDark text-white text-xs font-bold transition">
-          No, es un jugador nuevo
+          Es un jugador nuevo
         </button>
       </div>
     </div>
@@ -535,6 +543,10 @@
     let selectedFormat = 7; // 7 vs 7 por defecto
     let selectedOrder = []; // Array de IDs en orden de convocatoria
     let reserveOrder = []; // IDs marcados a mano como reserva (nunca titulares)
+    let whatsappPasteItems = [];
+    let pasteAddedIds = new Set(); // Marcas que puso el pegado, para poder corregirlas
+    let pasteChoices = new Map(); // Línea corregida a mano → id del jugador elegido
+    let whatsappPasteTimer = null;
     let lastMatchResult = null;
     let toastTimer = null;
 
@@ -701,8 +713,11 @@
       const validIds = new Set(players.map(p => p.id));
       selectedOrder = selectedOrder.filter(id => validIds.has(id));
       reserveOrder = reserveOrder.filter(id => validIds.has(id));
+      pasteAddedIds = new Set([...pasteAddedIds].filter(id => validIds.has(id)));
 
       renderAll();
+      const pasteInput = document.getElementById('whatsappPasteInput');
+      if (pasteInput && pasteInput.value.trim()) applyWhatsappPaste();
     }
 
     // =====================================================
@@ -879,6 +894,222 @@
         total += best;
       }
       return Math.round(total / q.split(' ').length) * 5;
+    }
+
+    // =====================================================
+    // PEGAR LISTA DE WHATSAPP
+    // Misma búsqueda que el filtro de nombres: sin acentos, por substring
+    // y con 1 typo en 4–6 letras o 2 en 7+. No inventa jugadores.
+    // =====================================================
+    function isBankLine(line) {
+      const n = normalizeText(line);
+      if (/\b(cbu|cvu|alias|cuenta|banco|brou|santander|itau|scotia|prex|midinero|transferencia|abitab|redpagos|paypal)\b/.test(n)) return true;
+      return /\d{8,}/.test(String(line || '').replace(/[\s.\-]/g, ''));
+    }
+
+    function isHeaderLine(line) {
+      const n = normalizeText(line);
+      if (!n) return true;
+      if (/\d{1,2}\s*:\s*\d{2}/.test(n) || /\b\d{1,2}\s*h(?:s)?\b/.test(n)) return true;
+      if (/^(footy|futbol|lista|convocad|titular|partido|cancha|horario|precio|reservas?|confirmad|juega|hoy|manana)\b/.test(n)) return true;
+      if (/^(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(n)) return true;
+      return n.endsWith(':');
+    }
+
+    function splitPasteName(raw) {
+      const hints = [];
+      let main = String(raw || '').replace(/\(([^)]*)\)/g, (_, hint) => {
+        const cleaned = hint.replace(/[^\p{L}\p{N}\s'.-]/gu, ' ').replace(/\s+/g, ' ').trim();
+        if (cleaned) hints.push(cleaned);
+        return ' ';
+      });
+      main = main.replace(/[^\p{L}\p{N}\s'.-]/gu, ' ').replace(/\s+/g, ' ').trim();
+      return { main, hints };
+    }
+
+    // WhatsApp mete uniones de palabra (U+2060) entre el número y el nombre.
+    function cleanPasteLine(line) {
+      return String(line || '')
+        .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD\u2066-\u2069]/g, '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/^(?:[-*•·▪▸►]\s*)+/, '')
+        .trim();
+    }
+
+    function parseWhatsappList(text) {
+      const lines = String(text || '').split(/\r?\n/);
+      const items = [];
+      lines.forEach((original, lineIndex) => {
+        const line = cleanPasteLine(original);
+        if (!line || !/[a-z]/i.test(normalizeText(line))) return;
+        if (isBankLine(line)) return;
+        const reserve = line.match(/^r\s*(\d+)\s*[.)\-:)]*\s*(.*)$/i);
+        const reserveName = reserve ? reserve[2].trim().replace(/^[.)\-:)\s]+/, '').trim() : '';
+        if (reserve && /^\p{L}/u.test(reserveName)) {
+          const { main, hints } = splitPasteName(reserveName);
+          if (!main && !hints.length) return;
+          items.push({
+            lineIndex,
+            raw: line,
+            role: 'reserva',
+            query: main || hints.join(' '),
+            hints: main ? hints : [],
+            key: lineIndex + '|' + line
+          });
+          return;
+        }
+        const numbered = line.match(/^(\d+)\s*[.)\-:)]+\s*(.*)$/) || line.match(/^(\d+)\s+(\S.*)$/);
+        const numberedName = numbered ? numbered[2].trim().replace(/^[.)\-:)\s]+/, '').trim() : '';
+        if (numbered && !/^\p{L}/u.test(numberedName)) return;
+        if (!numbered && isHeaderLine(line)) return;
+        const name = numbered ? numberedName : line;
+        const { main, hints } = splitPasteName(name);
+        if (!main && !hints.length) return;
+        items.push({
+          lineIndex,
+          raw: line,
+          role: 'convocado',
+          query: main || hints.join(' '),
+          hints: main ? hints : [],
+          key: lineIndex + '|' + line
+        });
+      });
+      return items;
+    }
+
+    function rankedByRosterSearch(query) {
+      const q = String(query || '').trim();
+      if (!q) return [];
+      return players
+        .map(player => ({ player, score: rosterMatchScore(q, player.name) }))
+        .filter(row => row.score > 0)
+        .sort((a, b) => (b.score - a.score) || a.player.name.localeCompare(b.player.name, 'es'));
+    }
+
+    function rankPasteCandidates(query, hints) {
+      const primary = rankedByRosterSearch(query);
+      if (hints && hints.length && primary.length) {
+        const hinted = primary.filter(row => hints.some(hint => rosterMatchScore(hint, row.player.name) > 0));
+        if (hinted.length) return hinted;
+      }
+      if (primary.length) return primary;
+      if (hints && hints.length) return rankedByRosterSearch(hints.join(' '));
+      return [];
+    }
+
+    // Empate en el primer puesto: no hay un ganador claro, no se inventa un jugador.
+    // Otro candidato es "cerca" si llega al 70% del mejor (Mati 1000 y Mati Gedanke 900).
+    function resolvePasteMatch(query, hints, claimed, choiceId) {
+      const ranked = rankPasteCandidates(query, hints);
+      if (choiceId) {
+        const chosen = players.find(p => p.id === choiceId);
+        if (chosen) {
+          const chosenScore = (ranked.find(row => row.player.id === choiceId) || {}).score || 0;
+          const alt = ranked.find(row => row.player.id !== choiceId && row.score >= Math.max(chosenScore, 1) * 0.7);
+          return { player: chosen, alternative: alt ? alt.player : null };
+        }
+      }
+      if (!ranked.length) return { player: null, alternative: null };
+      const bestScore = ranked[0].score;
+      const leaders = ranked.filter(row => row.score === bestScore);
+      // Dos jugadores empatados: no hay uno claro. No se elige al que quedó libre.
+      if (leaders.length > 1) return { player: null, alternative: null };
+      const top = ranked[0];
+      if (claimed.has(top.player.id)) return { player: null, alternative: null };
+      const second = ranked[1];
+      const alternative = second && second.score >= top.score * 0.7 ? second.player : null;
+      return { player: top.player, alternative };
+    }
+
+    function rememberPasteMark(playerId, role) {
+      if (selectedOrder.includes(playerId) || reserveOrder.includes(playerId)) return;
+      if (role === 'reserva') reserveOrder.push(playerId);
+      else selectedOrder.push(playerId);
+      pasteAddedIds.add(playerId);
+    }
+
+    function applyWhatsappPaste() {
+      const input = document.getElementById('whatsappPasteInput');
+      if (!input) return;
+      const items = parseWhatsappList(input.value);
+      const claimed = new Set();
+      for (const item of items) {
+        const match = resolvePasteMatch(item.query, item.hints, claimed, pasteChoices.get(item.key) || null);
+        item.playerId = match.player ? match.player.id : null;
+        item.playerName = match.player ? match.player.name : '';
+        item.alternativeId = match.alternative ? match.alternative.id : null;
+        item.alternativeName = match.alternative ? match.alternative.name : '';
+        if (match.player) {
+          claimed.add(match.player.id);
+          if (selectedOrder.includes(match.player.id)) item.role = 'convocado';
+          else if (reserveOrder.includes(match.player.id)) item.role = 'reserva';
+          rememberPasteMark(match.player.id, item.role);
+        }
+      }
+      whatsappPasteItems = items;
+      renderWhatsappPasteReview();
+      renderMatchSelection();
+    }
+
+    function acceptPasteAlternative(key) {
+      const item = whatsappPasteItems.find(entry => entry.key === key);
+      if (!item || !item.alternativeId) return;
+      const oldId = item.playerId;
+      pasteChoices.set(key, item.alternativeId);
+      if (oldId && pasteAddedIds.has(oldId)) {
+        const usedElsewhere = whatsappPasteItems.some(other => other.key !== key && other.playerId === oldId);
+        if (!usedElsewhere) {
+          selectedOrder = selectedOrder.filter(id => id !== oldId);
+          reserveOrder = reserveOrder.filter(id => id !== oldId);
+          pasteAddedIds.delete(oldId);
+        }
+      }
+      applyWhatsappPaste();
+    }
+
+    function pasteAlternativeFor(playerId) {
+      return whatsappPasteItems.find(item => item.playerId === playerId && item.alternativeId) || null;
+    }
+
+    let pendingPasteFix = null;
+
+    function renderWhatsappPasteReview() {
+      const box = document.getElementById('whatsappPasteReview');
+      if (!box) return;
+      const pending = whatsappPasteItems.filter(item => !item.playerId);
+      if (!pending.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <p class="text-xs text-stone">No están en el plantel. Un clic abre la corrección.</p>
+        ${pending.map(item => `
+          <button type="button" data-paste-fix="${item.lineIndex}"
+            class="w-full text-left px-3 py-1.5 rounded-lg border border-sand bg-white text-sm text-charcoal hover:border-steel transition">
+            ${escapeHtml(item.raw)}
+          </button>
+        `).join('')}
+      `;
+      box.querySelectorAll('[data-paste-fix]').forEach(btn => {
+        btn.addEventListener('click', () => openPasteLineFix(Number(btn.dataset.pasteFix)));
+      });
+    }
+
+    function openPasteLineFix(lineIndex) {
+      const item = whatsappPasteItems.find(entry => entry.lineIndex === lineIndex && !entry.playerId);
+      if (!item) return;
+      const name = item.query || item.raw;
+      document.getElementById('rosterSearchInput').value = name;
+      beginAddPlayer(name, { key: item.key, role: item.role });
+    }
+
+    function applyPasteFixChoice(playerId) {
+      if (!pendingPasteFix || !playerId) return;
+      pasteChoices.set(pendingPasteFix.key, playerId);
+      pendingPasteFix = null;
+      applyWhatsappPaste();
     }
 
     // Misma clave que usa la Sheet para agrupar votos: "Santi V." y "Santi V" son el mismo jugador
@@ -1314,7 +1545,11 @@
     // ALTA CON COMPARACIÓN DE SIMILARES Y ELIMINACIÓN
     // =====================================================
     function handleAddPlayerClick() {
-      const rawName = document.getElementById('rosterSearchInput').value.trim();
+      beginAddPlayer(document.getElementById('rosterSearchInput').value.trim(), null);
+    }
+
+    function beginAddPlayer(rawName, pasteFix) {
+      pendingPasteFix = pasteFix || null;
       if (!rawName) {
         showToast('Escribí el nombre del jugador.');
         return;
@@ -1323,6 +1558,7 @@
       const exact = findPlayerBySlug(rawName);
       if (exact) {
         showToast(`${exact.name} ya existe. Abrimos su votación.`);
+        applyPasteFixChoice(exact.id);
         openVoteModal(exact.id, exact.name, false);
         return;
       }
@@ -1349,6 +1585,7 @@
           `;
           row.querySelector('button').addEventListener('click', () => {
             document.getElementById('newPlayerModal').classList.add('hidden');
+            applyPasteFixChoice(sim.id);
             openVoteModal(sim.id, sim.name, false);
           });
           listEl.appendChild(row);
@@ -2000,28 +2237,34 @@
         const orderIdx = selectedOrder.indexOf(p.id);
         const isSelected = orderIdx !== -1;
         const isReserve = !isSelected && reserveOrder.includes(p.id);
+        const altItem = pasteAlternativeFor(p.id);
 
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = isSelected
+        const card = document.createElement(altItem ? 'div' : 'button');
+        if (!altItem) card.type = 'button';
+        card.className = (isSelected
           ? 'text-left p-3 rounded-xl border-2 border-steel bg-steel/10 transition flex items-center justify-between gap-2'
           : isReserve
             ? 'text-left p-3 rounded-xl border-2 border-dashed border-crimson bg-crimson/5 transition flex items-center justify-between gap-2'
-            : 'text-left p-3 rounded-xl border border-sand bg-white hover:border-charcoal transition flex items-center justify-between gap-2';
+            : 'text-left p-3 rounded-xl border border-sand bg-white hover:border-charcoal transition flex items-center justify-between gap-2')
+          + (altItem ? ' cursor-pointer' : '');
+
+        const altButton = altItem
+          ? `<button type="button" data-paste-note="${escapeHtml(altItem.key)}" class="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded-md border border-gold bg-white text-[10px] font-bold leading-none text-charcoal hover:bg-gold/10">${escapeHtml(altItem.alternativeName)}?</button>`
+          : '';
 
         card.innerHTML = `
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
               ${isSelected ? `<span class="px-1.5 py-0.5 rounded bg-steel text-white text-[10px] font-extrabold">#${orderIdx + 1}</span>` : ''}
               ${isReserve ? `<span class="px-1.5 py-0.5 rounded bg-crimson text-white text-[10px] font-extrabold">RESERVA</span>` : ''}
               <span class="text-xs font-bold text-charcoal truncate">${escapeHtml(p.name)}</span>
+              ${altButton}
             </div>
             <p class="text-[11px] text-stone mt-0.5 truncate">
               <span class="font-semibold text-steel">${p.stats.primary}</span>${p.stats.secondary.length ? ' · ' + p.stats.secondary.map(s => POS_SHORT[s]).join(', ') : ''}
             </p>
           </div>
           <div class="text-right shrink-0">
-            <p class="text-xs font-extrabold text-gold">${p.stats.avg.toFixed(2)}</p>
             <p class="text-[10px] font-bold uppercase ${isSelected ? 'text-steel' : isReserve ? 'text-crimson' : 'text-stone'}">${isSelected ? 'Convocado' : isReserve ? 'Quitar' : 'Sumar'}</p>
           </div>
         `;
@@ -2040,6 +2283,15 @@
           renderMatchSelection();
         });
 
+        const noteBtn = card.querySelector('[data-paste-note]');
+        if (noteBtn) {
+          noteBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            event.preventDefault();
+            acceptPasteAlternative(noteBtn.getAttribute('data-paste-note'));
+          });
+        }
+
         grid.appendChild(card);
       }
     }
@@ -2053,16 +2305,13 @@
       container.classList.remove('hidden');
 
       const { teams, reserves } = lastMatchResult;
-      const totals = teams.map(t => t.totalScore);
-      const diff = (Math.max(...totals) - Math.min(...totals)).toFixed(2);
-      document.getElementById('balanceMetrics').textContent = `Diferencia máxima entre equipos: ${diff} pts.`;
+      document.getElementById('balanceMetrics').textContent = '';
 
       const grid = document.getElementById('teamsGrid');
       grid.innerHTML = '';
 
       teams.forEach((team, idx) => {
         const cancha = Math.floor(idx / 2) + 1;
-        const avg = (team.totalScore / team.players.length).toFixed(2);
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl border border-sand overflow-hidden';
 
@@ -2075,7 +2324,6 @@
                 <p class="text-[11px] ${p.isSuggestedGk ? 'text-crimson font-semibold' : 'text-stone'}">${escapeHtml(p.roleLabel)}</p>
               </div>
             </div>
-            <span class="font-extrabold text-charcoal shrink-0">${p.stats.avg.toFixed(2)}</span>
           </div>
         `).join('');
 
@@ -2084,10 +2332,6 @@
             <div>
               <span class="text-[10px] font-extrabold uppercase tracking-wider text-stone">Cancha ${cancha}</span>
               <h3 class="text-xs font-extrabold text-charcoal">${team.style.name}</h3>
-            </div>
-            <div class="text-right">
-              <p class="text-xs font-extrabold text-charcoal">${team.totalScore.toFixed(2)} pts</p>
-              <p class="text-[10px] text-stone">Prom. ${avg}</p>
             </div>
           </div>
           <div class="px-3.5 py-1.5 bg-white border-b border-sand/60 flex items-center justify-between text-[10px] font-bold text-stone">
@@ -2170,13 +2414,14 @@
         liveBox.classList.add('hidden');
       }
 
-      // Sin búsqueda: lista completa por promedio. Con búsqueda: solo coincidencias, la mejor primero
-      const byAvg = (a, b) => (b.stats.avg - a.stats.avg) || a.name.localeCompare(b.name, 'es');
+      // Sin búsqueda: lista alfabética, para no mostrar el ranking por promedio.
+      // Con búsqueda: solo coincidencias, la mejor primero. El armado sigue usando el promedio.
+      const byName = (a, b) => a.name.localeCompare(b.name, 'es');
       const matchScores = new Map(query ? players.map(p => [p.id, rosterMatchScore(query, p.name)]) : []);
       const sorted = query
         ? players.filter(p => matchScores.get(p.id) > 0)
-          .sort((a, b) => (matchScores.get(b.id) - matchScores.get(a.id)) || byAvg(a, b))
-        : [...players].sort(byAvg);
+          .sort((a, b) => (matchScores.get(b.id) - matchScores.get(a.id)) || byName(a, b))
+        : [...players].sort(byName);
 
       if (players.length === 0) {
         list.innerHTML = '<p class="text-xs text-stone py-6 text-center">Todavía no hay jugadores cargados.</p>';
@@ -2195,7 +2440,7 @@
         const isMatch = Boolean(query);
         const alreadyVoted = hasCurrentUserVoted(p);
         const secTxt = p.stats.secondary.length
-          ? ' · ' + p.stats.secondary.map(s => `${s} (${p.stats.posCounts[s]})`).join(', ')
+          ? ' · ' + p.stats.secondary.join(', ')
           : '';
 
         const row = document.createElement('div');
@@ -2205,14 +2450,10 @@
           <div class="min-w-0">
             <p class="text-sm font-bold text-charcoal truncate">${escapeHtml(p.name)}</p>
             <p class="text-xs text-stone truncate">
-              <span class="font-semibold text-steel">${p.stats.primary}</span>${escapeHtml(secTxt)} | ${p.stats.voteCount} voto${p.stats.voteCount === 1 ? '' : 's'}
+              <span class="font-semibold text-steel">${p.stats.primary}</span>${escapeHtml(secTxt)}
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <div class="text-right mr-1">
-              <p class="text-sm font-extrabold text-gold leading-tight">${p.stats.avg.toFixed(2)}</p>
-              <p class="text-[9px] font-bold uppercase text-stone">Prom.</p>
-            </div>
             <button type="button" data-vote-id="${escapeHtml(p.id)}"
               class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ${alreadyVoted ? 'border-steel bg-white text-steel hover:bg-steel hover:text-white' : 'border-sand bg-ivory hover:border-charcoal text-charcoal'}">
               ${alreadyVoted ? 'Editar voto' : 'Votar'}
@@ -2372,6 +2613,10 @@
 
     // Sección Armar Equipos
     document.getElementById('matchFilterInput').addEventListener('input', renderMatchSelection);
+    document.getElementById('whatsappPasteInput').addEventListener('input', () => {
+      clearTimeout(whatsappPasteTimer);
+      whatsappPasteTimer = setTimeout(applyWhatsappPaste, 30);
+    });
     document.getElementById('selectAllBtn').addEventListener('click', () => {
       selectedOrder = players.map(p => p.id);
       reserveOrder = [];
@@ -2381,6 +2626,12 @@
       selectedOrder = [];
       reserveOrder = [];
       lastMatchResult = null;
+      pasteAddedIds = new Set();
+      pasteChoices = new Map();
+      whatsappPasteItems = [];
+      const pasteInput = document.getElementById('whatsappPasteInput');
+      if (pasteInput) pasteInput.value = '';
+      renderWhatsappPasteReview();
       renderMatchSelection();
       renderMatchResults();
     });
@@ -2426,9 +2677,11 @@
     document.getElementById('submitVoteBtn').addEventListener('click', handleSubmitVote);
 
     document.getElementById('closeNewPlayerModalBtn').addEventListener('click', () => {
+      pendingPasteFix = null;
       document.getElementById('newPlayerModal').classList.add('hidden');
     });
     document.getElementById('cancelNewPlayerBtn').addEventListener('click', () => {
+      pendingPasteFix = null;
       document.getElementById('newPlayerModal').classList.add('hidden');
     });
     document.getElementById('confirmNewPlayerBtn').addEventListener('click', () => {
